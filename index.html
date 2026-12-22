@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riffdle</title>
+<meta name="claude:search" content="Riffdle is a Heardle-style daily music guessing game for heavy metal, built from one listener's own liked metal and hard-rock songs and Wrapped top songs. Players hear a short intro clip, then guess the song from a searchable list, unlocking a longer clip with each skip or wrong guess over six tries. Dark, blood-red waveform player with a daily puzzle, unlimited mode, stats and shareable emoji results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Archivo+Narrow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0a0a;--panel:#18171a;--line:#2c2a2f;--ink:#ece6dc;--dim:#9a948c;--red:#c8102e;--hot:#ff3b4f;--amber:#e08a1e;--green:#3fae5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(ellipse 120% 60% at 50% -10%,#3a0710 0%,transparent 70%) no-repeat;color:var(--ink);font:17px/1.5 "Archivo Narrow",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:0 16px;background:var(--line);font-weight:700}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--hot)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:640px;margin:0 auto;padding:14px 16px;border-bottom:1px solid var(--line)}
+.top h1{margin:0;font:400 44px/1.05 "Metal Mania",fantasy;color:var(--ink);letter-spacing:1px}
+.top nav{display:flex;gap:6px;flex-wrap:wrap}
+.tab[aria-pressed=true]{background:var(--red)}
+.ic{width:44px;padding:0;display:grid;place-items:center}
+</style>
+<header class="top">
+  <h1>Riffdle</h1>
+  <nav>
+    <button id="bDaily" class="tab" aria-pressed="true">Daily</button>
+    <button id="bFree" class="tab" aria-pressed="false">Unlimited</button>
+    <button id="bStats" class="ic" aria-label="Stats"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="10" width="4" height="8"/><rect x="8" y="4" width="4" height="14"/><rect x="14" y="7" width="4" height="11"/></svg></button>
+    <button id="bHelp" class="ic" aria-label="How to play">?</button>
+  </nav>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:16px}
+.sub{margin:0 0 14px;color:var(--dim);font-size:16px}
+.sub b{color:var(--ink)}
+#msg{min-height:24px;margin:0 0 10px;color:var(--amber);font-weight:600}
+.fb{background:var(--panel);border:1px solid var(--red);border-radius:8px;padding:14px 16px;margin:0 0 16px}
+.fb p{margin:0 0 10px}
+.fb label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--red);font-weight:700;cursor:pointer}
+.fb input{position:absolute;opacity:0;width:1px;height:1px}
+.fb small{display:block;margin-top:8px;color:var(--dim);font-size:14px}
+</style>
+<main>
+<p class="sub" id="sub">Name the metal song from its opening seconds.</p>
+<div class="fb" id="fallback" hidden>
+  <p><b>Streaming clips can't load in this view.</b> This page host blocks outside audio. Open the downloaded copy of Riffdle in a normal browser tab to use the built-in song library, or play right here with your own tracks.</p>
+  <label for="files">Load your metal songs</label><input id="files" type="file" accept="audio/*" multiple>
+  <small>Name files like "Slayer - Raining Blood.mp3" so the game knows the answer. Nothing is uploaded; songs stay on your device.</small>
+</div>
+<p id="msg" role="status"></p>
+
+<style>
+#rows{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+#rows li{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:6px;font-size:16px;overflow:hidden}
+#rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows li i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center}
+#rows .skip{color:var(--dim)}
+#rows .wrong{border-color:var(--red)}#rows .wrong i{color:var(--hot)}
+#rows .artist{border-color:var(--amber)}#rows .artist i{color:var(--amber)}
+#rows .right{border-color:var(--green);background:#12301b}#rows .right i{color:var(--green)}
+#rows .now{border-color:var(--ink)}
+#hint{margin:0 0 14px;color:var(--amber);font-size:16px}
+</style>
+<ol id="rows"></ol>
+<p id="hint" hidden></p>
+
+<style>
+.player{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 16px 12px;margin:0 0 14px}
+.wave{position:relative;display:flex;align-items:center;gap:2px;height:110px}
+.wave i{flex:1;border-radius:2px;background:#333036;transition:background .1s}
+.wave i.u{background:#5c1420}
+.wave i.p{background:var(--hot)}
+.marks{position:relative;height:18px;margin-top:6px;font-size:13px;color:var(--dim)}
+.marks span{position:absolute;top:0;transform:translateX(-100%);padding-right:2px;border-right:1px solid var(--dim);line-height:1}
+.prow{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:12px}
+.prow small{color:var(--dim);font-size:14px;width:48px}
+.prow small:last-child{text-align:right}
+.play{width:64px;height:64px;border-radius:50%;padding:0;background:var(--red);display:grid;place-items:center}
+.play:disabled{opacity:.4;cursor:default}
+</style>
+<div class="player">
+  <div class="wave" id="wave" aria-hidden="true"></div>
+  <div class="marks" id="marks" aria-hidden="true"></div>
+  <div class="prow">
+    <small id="tNow">0:00</small>
+    <button class="play" id="play" aria-label="Play clip" disabled><svg id="pIcon" width="26" height="26" viewBox="0 0 26 26" fill="#fff"><path d="M7 4l15 9-15 9z"/></svg></button>
+    <small id="tEnd">0:16</small>
+  </div>
+</div>
+
+<style>
+form{display:grid;gap:10px}
+.combo{position:relative}
+#q{width:100%;min-height:48px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+#sug{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:#222026;border:1px solid var(--line);border-radius:6px;max-height:300px;overflow-y:auto;z-index:5}
+#sug li{padding:10px;border-radius:4px;cursor:pointer;font-size:16px}
+#sug li[aria-selected=true],#sug li:hover{background:var(--red)}
+#sug li b{font-weight:700}
+.acts{display:flex;gap:10px}
+.acts button{flex:1}
+#go{background:var(--red)}
+form.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+<form id="form" autocomplete="off">
+  <div class="combo">
+    <input id="q" type="text" placeholder="Know it? Search band or song" aria-label="Your guess" role="combobox" aria-controls="sug" aria-expanded="false">
+    <ul id="sug" role="listbox" hidden></ul>
+  </div>
+  <div class="acts">
+    <button type="button" id="skip">Skip (+1s)</button>
+    <button type="submit" id="go">Submit</button>
+  </div>
+</form>
+
+<style>
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+#art{width:120px;height:120px;border-radius:6px;background:#2a2730;object-fit:cover}
+#result h2{margin:0;font-size:28px;line-height:1.1}
+#result p{margin:4px 0;color:var(--dim)}
+#verdict{color:var(--ink)!important;font-weight:700}
+.racts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.racts a{display:inline-flex;align-items:center;min-height:44px}
+#share{background:var(--red)}
+#shareTxt{grid-column:1/-1;white-space:pre-wrap;background:#0f0e10;border-radius:6px;padding:10px;margin:0;font-size:15px}
+@media(max-width:480px){#art{width:84px;height:84px}#result h2{font-size:22px}}
+</style>
+<section id="result" hidden>
+  <img id="art" alt="">
+  <div>
+    <h2 id="rTitle"></h2>
+    <p id="rArtist"></p>
+    <p id="verdict"></p>
+  </div>
+  <div class="racts">
+    <button id="share">Copy result</button>
+    <button id="next" hidden>Next song</button>
+    <a id="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music</a>
+    <span id="countdown" class="sub" style="margin:0"></span>
+  </div>
+  <pre id="shareTxt" hidden></pre>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:10}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+.card h2{margin:0 0 10px;font:400 32px/1.05 "Metal Mania",fantasy}
+.card p,.card li{font-size:16px}
+#mx{position:absolute;top:10px;right:10px;width:44px;padding:0}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;margin:10px 0 16px}
+.nums b{display:block;font-size:30px;line-height:1.1}
+.nums span{font-size:13px;color:var(--dim)}
+.dist div{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.dist em{font-style:normal;width:36px;text-align:right;color:var(--dim)}
+.dist span{background:#333036;padding:2px 8px;border-radius:3px;text-align:right;min-width:24px}
+.dist span.hi{background:var(--red)}
+</style>
+<div id="modal" hidden role="dialog" aria-modal="true"><div class="card"><button id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+{
+// [artist, title, genre]
+const SONGS=[
+["Earshot", "Fall Apart", "alternative metal"],
+["Earshot", "Someone", "alternative metal"],
+["Oh, Sleeper", "Frontline Livin'", "metalcore"],
+["P.O.D.", "Youth of the Nation", "nu metal"],
+["Drowning Pool", "Bodies", "nu metal"],
+["Earshot", "Tounge-Tied", "alternative metal"],
+["Linkin Park", "One Step Closer", "nu metal"],
+["Linkin Park", "Somewhere I Belong", "nu metal"],
+["As I Lay Dying", "The Sound of Truth", "metalcore"],
+["Earshot", "Wait", "alternative metal"],
+["Godsmack", "I Stand Alone", "alternative metal"],
+["Sevendust", "Denial", "alternative metal"],
+["Flyleaf", "I'm So Sick", "alternative metal"],
+["Demon Hunter", "Grey Matter", "Christian metal"],
+["Escape the Fate", "This War Is Ours (The Guillotine II)", "metalcore"],
+["Demon Hunter", "ANOTHER PLACE", "Christian metal"],
+["Convictions", "False Witnesses", "metalcore"],
+["August Burns Red", "When Everything Means Nothing", "metalcore"],
+["August Burns Red", "God of Fire", "metalcore"],
+["Cold", "Suffocate", "alternative metal"],
+["Demon Hunter", "REVOLUTIONS", "Christian metal"],
+["Demon Hunter", "PRAISE THE VOID", "Christian metal"],
+["Demon Hunter", "FREEDOM IS DEAD", "Christian metal"],
+["Demon Hunter", "SILENCE THE WORLD", "Christian metal"],
+["Demon Hunter", "DEFENSE MECHANISM", "Christian metal"],
+["War Of Ages", "Brothers In Arms", "Christian metalcore"],
+["Fit For A King", "Identity", "metalcore"],
+["Fit For A King", "Tower of Pain", "metalcore"],
+["Fit For A King", "Annihilation", "metalcore"],
+["Fit For A King", "The Face of Hate", "metalcore"],
+["Fit For A King", "Break Away", "metalcore"],
+["Fit For A King", "Kill the Pain", "metalcore"],
+["Impending Doom", "CHRIST IS KING", "deathcore"],
+["Black Veil Brides", "In The End", "heavy metal"],
+["P.O.D.", "Beautiful", "nu metal"],
+["Nonpoint", "Breaking Skin", "nu metal"],
+["Impending Doom", "My Light Unseen", "deathcore"],
+["P.O.D.", "Boom", "nu metal"],
+["Fit For A King", "Witness The End", "metalcore"],
+["Fit For A King", "Blood Pact", "metalcore"],
+["Fit For A King", "Ancient Waters", "metalcore"],
+["Fit For A King", "The Resistance", "metalcore"],
+["Fit For A King", "God of Fire", "metalcore"],
+["Fit For A King", "Hollow King (Sound of the End)", "metalcore"],
+["Fit For A King", "Warpath", "metalcore"],
+["Fit For A King", "Sink Below", "metalcore"],
+["Fit For A King", "Falling Through the Sky", "metalcore"],
+["Fit For A King", "End (The Other Side)", "metalcore"],
+["Fit For A King", "The Hell We Create", "metalcore"],
+["Five Finger Death Punch", "I Refuse", "groove metal"],
+["Papa Roach", "Revenge", "nu metal"],
+["Papa Roach", "Blood Brothers", "nu metal"],
+["Papa Roach", "Blood (Empty Promises)", "nu metal"],
+["Five Finger Death Punch", "Eye Of The Storm", "groove metal"],
+["Demon Hunter", "Cross to Bear", "Christian metal"],
+["Demon Hunter", "HEAVEN DON'T CRY", "Christian metal"],
+["Pantera", "10's", "groove metal"],
+["Demon Hunter", "Blood in the Tears", "Christian metal"],
+["Demon Hunter", "The Tide Began to Rise", "Christian metal"],
+["Oh, Sleeper", "Means To Believe", "metalcore"],
+["Godsmack", "When Legends Rise", "alternative metal"],
+["Godsmack", "Cryin' Like A Bitch!!", "alternative metal"],
+["Godsmack", "Bulletproof", "alternative metal"],
+["TOOL", "Pneuma", "progressive metal"],
+["August Burns Red", "Wrecking Ball", "metalcore"],
+["Demon Hunter", "Lesser Gods", "Christian metal"],
+["Corpus Christi", "Fight For Your King", "metalcore"],
+["Demon Hunter", "Storm the Gates of Hell", "Christian metal"],
+["Demon Hunter", "Lifewar", "Christian metal"],
+["Demon Hunter", "Carry Me Down", "Christian metal"],
+["TOOL", "Jambi", "progressive metal"],
+["Papa Roach", "Between Angels And Insects", "nu metal"],
+["TOOL", "Forty Six & 2", "progressive metal"],
+["August Burns Red", "Ancestry", "metalcore"],
+["August Burns Red", "Behemoth", "metalcore"],
+["Demon Hunter", "Driving Nails", "Christian metal"],
+["Demon Hunter", "Black Stained Glass", "Christian metal"],
+["Metallica", "Damage, Inc.", "thrash"],
+["The Amity Affliction", "House Of Cards", "metalcore"],
+["Metallica", "Dyers Eve", "thrash"],
+["Papa Roach", "Dead Cell", "nu metal"],
+["Papa Roach", "Broken Home", "nu metal"],
+["Papa Roach", "Infest", "nu metal"],
+["Fit For A King", "Breaking the Mirror", "metalcore"],
+["Fit For A King", "Shattered Glass", "metalcore"],
+["Fit For A King", "Deathgrip", "metalcore"],
+["Fit For A King", "The Price of Agony", "metalcore"],
+["Sepultura", "Dead Embryonic Cells", "thrash"],
+["Demon Hunter", "Collapsing", "Christian metal"],
+["Five Finger Death Punch", "Pick Up Behind You", "groove metal"],
+["Fit For A King", "Between Us", "metalcore"],
+["War Of Ages", "Lost in Apathy", "Christian metalcore"],
+["Corpus Christi", "Monuments", "metalcore"],
+["Sleeping Giant", "No Love", "Christian hardcore"],
+["Fit For A King", "Slave to Nothing", "metalcore"],
+["Demon Hunter", "When the Devil Come", "Christian metal"],
+["Demon Hunter", "Peace", "Christian metal"],
+["Demon Hunter", "Fear is Not My Guide", "Christian metal"],
+["Wolves At The Gate", "Dead Man", "metalcore"],
+["Phinehas", "The Storm in Me", "metalcore"],
+["Phinehas", "Holy Coward", "metalcore"],
+["Phinehas", "Defining Moments", "metalcore"],
+["Phinehas", "War You Know", "metalcore"],
+["August Burns Red", "Float", "metalcore"],
+["Demon Hunter", "Death", "Christian metal"],
+["Five Finger Death Punch", "Brighter Side of Grey", "groove metal"],
+["Five Finger Death Punch", "All I Know", "groove metal"],
+["Corpus Christi", "(Seeing You Again) For The First Time", "metalcore"],
+["Corpus Christi", "Baptized In Fire", "metalcore"],
+["Corpus Christi", "Little Miss Let You Know", "metalcore"],
+["Corpus Christi", "Betrayed Redemption", "metalcore"],
+["Corpus Christi", "A Portrait Of Modern Greed", "metalcore"],
+["Corpus Christi", "Broken Man", "metalcore"],
+["Demon Hunter", "Fire to My Soul", "Christian metal"],
+["Demon Hunter", "Relentless Intolerance", "Christian metal"],
+["Demon Hunter", "Unbound", "Christian metal"],
+["War Of Ages", "Only the Strong Survive", "Christian metalcore"],
+["War Of Ages", "Sleep Of Prisoners", "Christian metalcore"],
+["Five Finger Death Punch", "Death Punch Therapy (Bonus)", "groove metal"],
+["Five Finger Death Punch", "Can't Heal You", "groove metal"],
+["Five Finger Death Punch", "Ashes", "groove metal"],
+["Demon Hunter", "My Heartstrings Come Undone", "Christian metal"],
+["August Burns Red", "Too Late For Roses", "metalcore"],
+["August Burns Red", "Existence", "metalcore"],
+["August Burns Red", "Thirty and Seven", "metalcore"],
+["Limp Bizkit", "My Way", "nu metal"],
+["Wolves At The Gate", "Weight of Glory", "metalcore"],
+["Fit For A King", "Lonely God", "metalcore"],
+["Fit For A King", "Monolith", "metalcore"],
+["Demon Hunter", "Hang The Fire", "Christian metal"],
+["I Prevail", "Synthetic Soul", "metalcore"],
+["TOOL", "Sober", "progressive metal"],
+["Demon Hunter", "Reflected", "Christian metal"],
+["Demon Hunter", "Overwhelming Closure", "Christian metal"],
+["Demon Hunter", "Breaking Through Me", "Christian metal"],
+["Demon Hunter", "Ouroboros", "Christian metal"],
+["Demon Hunter", "By A Thread", "Christian metal"],
+["Demon Hunter", "My Place In The Dirt", "Christian metal"],
+["Five Finger Death Punch", "M.I.N.E (End This Way)", "groove metal"],
+["Five Finger Death Punch", "The End", "groove metal"],
+["Demon Hunter", "There Was A Light Here", "Christian metal"],
+["August Burns Red", "Fault Line", "metalcore"],
+["Demon Hunter", "Deteriorate", "Christian metal"],
+["Killswitch Engage", "My Last Serenade", "metalcore"],
+["The Amity Affliction", "Death's Hand", "metalcore"],
+["Oh, Sleeper", "A Banquet For Traitors", "metalcore"],
+["Oh, Sleeper", "The Fire Dawn", "metalcore"],
+["Oh, Sleeper", "Chewing The Stitch", "metalcore"],
+["Oh, Sleeper", "Claws Of A God", "metalcore"],
+["Oh, Sleeper", "Dealers Of Fame", "metalcore"],
+["Oh, Sleeper", "Hush Yael", "metalcore"],
+["Oh, Sleeper", "In The Wake Of Pigs", "metalcore"],
+["War Of Ages", "Hollow Point", "Christian metalcore"],
+["War Of Ages", "Void", "Christian metalcore"],
+["Convictions", "The End Is Nigh", "metalcore"],
+["Demon Hunter", "Close Enough", "Christian metal"],
+["Demon Hunter", "Cut to Fit", "Christian metal"],
+["Demon Hunter", "Undying", "Christian metal"],
+["Demon Hunter", "Not I", "Christian metal"],
+["Chevelle", "Send the Pain Below", "alternative metal"],
+["Demon Hunter", "The Pain In Me Is Gone", "Christian metal"],
+["Whitechapel", "Hickory Creek", "deathcore"],
+["All That Remains", "The Waiting One", "metalcore"],
+["Asking Alexandria", "The Black", "metalcore"],
+["Oh, Sleeper", "Reveries Of Flight", "metalcore"],
+["Oh, Sleeper", "Let It Wave", "metalcore"],
+["Oh, Sleeper", "Commissioned By Kings", "metalcore"],
+["Oh, Sleeper", "World Without A Sun", "metalcore"],
+["Oh, Sleeper", "Breathing Blood", "metalcore"],
+["Oh, Sleeper", "The Marriage Of Steel And Skin", "metalcore"],
+["Oh, Sleeper", "Shed Your Soul", "metalcore"],
+["Oh, Sleeper", "Endseekers", "metalcore"],
+["Five Finger Death Punch", "Blood And Tar", "groove metal"],
+["Convictions", "Stigmata", "metalcore"],
+["Convictions", "Heart of Fire", "metalcore"],
+["Convictions", "The Will", "metalcore"],
+["Convictions", "Reckless", "metalcore"],
+["Fit For A King", "Shelter", "metalcore"],
+["Fit For A King", "No Tomorrow", "metalcore"],
+["Fit For A King", "Extinction", "metalcore"],
+["Fit For A King", "The Temple", "metalcore"],
+["Parkway Drive", "Wild Eyes", "metalcore"],
+["Convictions", "The War That Followed Me Home", "metalcore"],
+["Convictions", "Four Horses", "metalcore"],
+["Convictions", "Burdens", "metalcore"],
+["Convictions", "The Drifter", "metalcore"],
+["Convictions", "Healing Hands", "metalcore"],
+["Demon Hunter", "Cold Blood", "Christian metal"],
+["Demon Hunter", "One Step Behind", "Christian metal"],
+["Demon Hunter", "Cold Winter Sun", "Christian metal"],
+["Demon Hunter", "Half as Dead", "Christian metal"],
+["Demon Hunter", "Trying Times", "Christian metal"],
+["Demon Hunter", "Gasoline", "Christian metal"],
+["The Amity Affliction", "Drag the Lake", "metalcore"],
+["The Amity Affliction", "I See Dead People", "metalcore"],
+["The Amity Affliction", "All That I Remember", "metalcore"],
+["The Amity Affliction", "Like Love", "metalcore"],
+["The Amity Affliction", "Pittsburgh", "metalcore"],
+["Phinehas", "Thorns", "metalcore"],
+["Fit For A King", "Vendetta", "metalcore"],
+["Avenged Sevenfold", "Coming Home", "heavy metal"],
+["Avenged Sevenfold", "Acid Rain", "heavy metal"],
+["Five Finger Death Punch", "Wash It All Away", "groove metal"],
+["Ice Nine Kills", "A Grave Mistake", "metalcore"],
+["I Prevail", "Rain", "metalcore"],
+["Volbeat", "Seal The Deal", "heavy metal"],
+["Killswitch Engage", "In Due Time", "metalcore"],
+["Killswitch Engage", "Holy Diver", "metalcore"],
+["Iron Maiden", "The Trooper", "classic heavy metal"],
+["Dio", "Holy Diver", "classic heavy metal"],
+["The Devil Wears Prada", "Dez Moines", "metalcore"],
+["The Devil Wears Prada", "Ritual", "metalcore"],
+["Fit For A King", "When Everything Means Nothing", "metalcore"],
+["Fit For A King", "Begin The Sacrifice", "metalcore"],
+["Killswitch Engage", "Rose of Sharyn", "metalcore"],
+["Avenged Sevenfold", "So Far Away", "heavy metal"],
+["Sleeping Giant", "No One Leaves This Room Sick", "Christian hardcore"],
+["Sleeping Giant", "Sons Of Thunder", "Christian hardcore"],
+["Sleeping Giant", "Gang Signs", "Christian hardcore"],
+["Sleeping Giant", "Tithemi", "Christian hardcore"],
+["Ice Nine Kills", "The Great Unknown", "metalcore"],
+["Convictions", "Clouded Mind", "metalcore"],
+["Convictions", "Serotonin", "metalcore"],
+["Convictions", "Charlatan", "metalcore"],
+["Convictions", "House of Lies", "metalcore"],
+["War Of Ages", "On Broken Wings", "Christian metalcore"],
+["Parkway Drive", "Ground Zero", "metalcore"],
+["Demon Hunter", "Worlds Apart", "Christian metal"],
+["Demon Hunter", "Sorrow Light The Way", "Christian metal"],
+["Iron Maiden", "Where Eagles Dare", "classic heavy metal"],
+["Iron Maiden", "Flight of Icarus", "classic heavy metal"],
+["Parkway Drive", "The Void", "metalcore"],
+["I Prevail", "Blank Space", "metalcore"],
+["I Prevail", "Scars", "metalcore"],
+["TOOL", "The Pot", "progressive metal"],
+["TOOL", "Schism", "progressive metal"],
+["War Of Ages", "Unite", "Christian metalcore"],
+["War Of Ages", "Final Act", "Christian metalcore"],
+["War Of Ages", "With Honor", "Christian metalcore"],
+["War Of Ages", "Song of Solomon", "Christian metalcore"],
+["Phinehas", "The Fire Itself", "metalcore"],
+["Phinehas", "Eternally Apart", "metalcore"],
+["Demon Hunter", "Jesus Wept", "Christian metal"],
+["Flyleaf", "All Around Me", "alternative metal"],
+["Killswitch Engage", "Always", "metalcore"],
+["The Devil Wears Prada", "Spiderhead", "metalcore"],
+["The Devil Wears Prada", "As Kids", "metalcore"],
+["The Devil Wears Prada", "Numb", "metalcore"],
+["The Devil Wears Prada", "The Thread", "metalcore"],
+["The Devil Wears Prada", "Please Say No", "metalcore"],
+["August Burns Red", "Chop Suey!", "metalcore"],
+["Oh, Sleeper", "In All Honesty", "metalcore"],
+["Parkway Drive", "Glitch", "metalcore"],
+["Parkway Drive", "Prey", "metalcore"],
+["Parkway Drive", "Carrion", "metalcore"],
+["Demon Hunter", "Light Bends", "Christian metal"],
+["Wolves At The Gate", "Man Of Sorrows", "metalcore"],
+["Killswitch Engage", "Still Beats Your Name", "metalcore"],
+["Killswitch Engage", "For You", "metalcore"],
+["Killswitch Engage", "Unbroken", "metalcore"],
+["Killswitch Engage", "My Curse", "metalcore"],
+["Killswitch Engage", "The Arms of Sorrow", "metalcore"],
+["I Prevail", "There’s Fear In Letting Go", "metalcore"],
+["I Prevail", "Bow Down", "metalcore"],
+["I Prevail", "Violent Nature", "metalcore"],
+["Beartooth", "In Between", "metalcore"],
+["Killswitch Engage", "This Is Absolution", "metalcore"],
+["Killswitch Engage", "I Believe", "metalcore"],
+["Killswitch Engage", "The Fall of Us", "metalcore"],
+["Killswitch Engage", "Collusion", "metalcore"],
+["Killswitch Engage", "Broken Glass", "metalcore"],
+["Killswitch Engage", "Forever Aligned", "metalcore"],
+["War Of Ages", "The Deception Of Strongholds", "Christian metalcore"],
+["Killswitch Engage", "This Fire", "metalcore"],
+["Killswitch Engage", "Where It Dies", "metalcore"],
+["Killswitch Engage", "Aftermath", "metalcore"],
+["Wolves At The Gate", "UNREST", "metalcore"],
+["Wolves At The Gate", "DEATH CLOCK", "metalcore"],
+["Wolves At The Gate", "LAW OF THE (Waste) LAND", "metalcore"],
+["Wolves At The Gate", "withering", "metalcore"],
+["Wolves At The Gate", "SMOKE (False Devils)", "metalcore"],
+["Wolves At The Gate", "SYNTHETIC SUN", "metalcore"],
+["Wolves At The Gate", "PARASITE", "metalcore"],
+["Wolves At The Gate", "(The Wasteland) PAIN", "metalcore"],
+["Oh, Sleeper", "Children Of Fire", "metalcore"],
+["Wolves At The Gate", "The Father's Bargain", "metalcore"],
+["I Prevail", "Rise Above It", "metalcore"],
+["I Prevail", "Gasoline", "metalcore"],
+["I Prevail", "Deadweight", "metalcore"],
+["TOOL", "Parabola", "progressive metal"],
+["TOOL", "Parabol", "progressive metal"],
+["War Of Ages", "My Resting Place", "Christian metalcore"],
+["Demon Hunter", "ALONG THE WAY", "Christian metal"],
+["War Of Ages", "Still Small Voice", "Christian metalcore"],
+["Convictions", "Hope for the Broken", "metalcore"],
+["Convictions", "Swansong", "metalcore"],
+["Metallica", "Creeping Death", "thrash"],
+["Convictions", "Last Cell", "metalcore"],
+["Convictions", "Everything I Never Told You", "metalcore"],
+["Convictions", "Teeth", "metalcore"],
+["Convictions", "Wreckage", "metalcore"],
+["Convictions", "Bend The Knee", "metalcore"],
+["The Devil Wears Prada", "Wave of Youth", "metalcore"],
+["The Devil Wears Prada", "Switchblade", "metalcore"],
+["The Devil Wears Prada", "For You", "metalcore"],
+["The Devil Wears Prada", "Sacrifice", "metalcore"],
+["The Devil Wears Prada", "Broken", "metalcore"],
+["The Devil Wears Prada", "Noise", "metalcore"],
+["The Devil Wears Prada", "Watchtower", "metalcore"],
+["The Devil Wears Prada", "Trapped", "metalcore"],
+["Sleeping Giant", "Son of God, Son of Man", "Christian hardcore"],
+["Sleeping Giant", "Christus Victor", "Christian hardcore"],
+["Sleeping Giant", "Overthrow", "Christian hardcore"],
+["Sleeping Giant", "Clutches", "Christian hardcore"],
+["I Prevail", "Hurricane", "metalcore"],
+["Killswitch Engage", "Abandon Us", "metalcore"],
+["Parkway Drive", "Like Napalm", "metalcore"],
+["War Of Ages", "Redeemer", "Christian metalcore"],
+["War Of Ages", "Immortal", "Christian metalcore"],
+["War Of Ages", "Fallen Idol", "Christian metalcore"],
+["War Of Ages", "Silent Night", "Christian metalcore"],
+["War Of Ages", "Battle On", "Christian metalcore"],
+["Sleeping Giant", "Tongues of Fire", "Christian hardcore"],
+["Sleeping Giant", "Enthroned", "Christian hardcore"],
+["Convictions", "Metanoia", "metalcore"],
+["Convictions", "We Are Violence", "metalcore"],
+["Convictions", "Divided", "metalcore"],
+["Demon Hunter", "Fading Away", "Christian metal"],
+["Demon Hunter", "My Throat Is an Open Grave", "Christian metal"],
+["Five Finger Death Punch", "Battle Born", "groove metal"],
+["Slipknot", "If Rain Is What You Want", "nu metal"],
+["Sleeping Giant", "ICXC", "Christian hardcore"],
+["Sleeping Giant", "The Cross Is Suicide", "Christian hardcore"],
+["Sleeping Giant", "Eyes Wide Open", "Christian hardcore"],
+["Sleeping Giant", "Dead Men Walking", "Christian hardcore"],
+["Sleeping Giant", "Throne Room Militance", "Christian hardcore"],
+["Convictions", "Voices (They Want Me Dead)", "metalcore"],
+["Convictions", "Deceptive Heart", "metalcore"],
+["Convictions", "Exodus, The End of Us", "metalcore"],
+["Metallica", "Battery", "thrash"],
+["Ice Nine Kills", "SAVAGES", "metalcore"],
+["Ice Nine Kills", "The American Nightmare", "metalcore"],
+["Architects", "Seeing Red", "metalcore"],
+["Metallica", "Nothing Else Matters", "thrash"],
+["Metallica", "Moth Into Flame", "thrash"],
+["Metallica", "The Unforgiven", "thrash"],
+["Metallica", "...And Justice For All", "thrash"],
+["Metallica", "The Call Of Ktulu", "thrash"],
+["Metallica", "Orion", "thrash"],
+["We Came As Romans", "Glad You Came", ""],
+["Apocalyptica", "I Don't Care", "symphonic metal"],
+["Quiet Riot", "Cum on Feel the Noize", "heavy metal"],
+["Stone Sour", "Hesitate", "alternative metal"],
+["Avenged Sevenfold", "Hail to the King", "heavy metal"],
+["Killswitch Engage", "The End of Heartache", "metalcore"],
+["Limp Bizkit", "Boiler", "nu metal"],
+["Metallica", "Now That We're Dead", "thrash"],
+["Demon Hunter", "What I'm Not", "Christian metal"],
+["Demon Hunter", "Artificial Light", "Christian metal"],
+["Slipknot", "The Devil in I", "nu metal"],
+["Metallica", "Sad But True", "thrash"],
+["Demon Hunter", "I Don't Believe You", "Christian metal"],
+["Demon Hunter", "More Than Bones", "Christian metal"],
+["Oh, Sleeper", "The Summit", "metalcore"],
+["Metallica", "Seek & Destroy", "thrash"],
+["Metallica", "Leper Messiah", "thrash"],
+["Metallica", "Harvester Of Sorrow", "thrash"],
+["Metallica", "Lux Æterna", "thrash"],
+["Metallica", "Whiplash", "thrash"],
+["Metallica", "Master Of Puppets", "thrash"],
+["Metallica", "Fuel", "thrash"],
+["Convictions", "Glaciers", "metalcore"],
+["Convictions", "The Price of Grace", "metalcore"],
+["Demon Hunter", "I'm Done", "Christian metal"],
+["Demon Hunter", "We Don't Care", "Christian metal"],
+["Demon Hunter", "This I Know", "Christian metal"],
+["Demon Hunter", "Someone to Hate", "Christian metal"],
+["All That Remains", "What If I Was Nothing", "metalcore"],
+["Killswitch Engage", "Daylight Dies", "metalcore"],
+["Demon Hunter", "Tomorrow Never Comes", "Christian metal"],
+["Demon Hunter", "My Destiny", "Christian metal"],
+["Demon Hunter", "The Heart of a Graveyard", "Christian metal"],
+["Demon Hunter", "On My Side", "Christian metal"],
+["Demon Hunter", "God Forsaken", "Christian metal"],
+["Demon Hunter", "Crucifix", "Christian metal"],
+["Demon Hunter", "Dead Flowers", "Christian metal"],
+["Mötley Crüe", "Kickstart My Heart", "glam metal"],
+["Limp Bizkit", "Rollin' (Air Raid Vehicle)", "nu metal"],
+["Oh, Sleeper", "The New Breed", "metalcore"],
+["Oh, Sleeper", "Son Of The Morning", "metalcore"],
+["August Burns Red", "The Cleansing", "metalcore"],
+["August Burns Red", "Premonition", "metalcore"],
+["Metallica", "Ride The Lightning", "thrash"],
+["Metallica", "Blackened", "thrash"],
+["War Of Ages", "Lionheart", "Christian metalcore"],
+["War Of Ages", "Chaos Theory", "Christian metalcore"],
+["War Of Ages", "Doomsday", "Christian metalcore"],
+["War Of Ages", "Through The Flames", "Christian metalcore"],
+["War Of Ages", "When Faith Turns To Ashes", "Christian metalcore"],
+["Korn", "Black Is the Soul", "nu metal"],
+["Korn", "Rotting In Vain", "nu metal"],
+["Korn", "Blind", "nu metal"],
+["Korn", "Insane", "nu metal"],
+["Korn", "Everything I've Known", "nu metal"],
+["Korn", "Did My Time", "nu metal"],
+["Korn", "Deep Inside", "nu metal"],
+["Korn", "Break Some Off", "nu metal"],
+["Korn", "Right Now", "nu metal"],
+["Korn", "Y'all Want a Single", "nu metal"],
+["Korn", "Twisted Transistor", "nu metal"],
+["Korn", "10 or a 2-way", "nu metal"],
+["Korn", "Hypocrites", "nu metal"],
+["Korn", "Politics", "nu metal"],
+["Limp Bizkit", "Re-Arranged", "nu metal"],
+["Limp Bizkit", "I'm Broke", "nu metal"],
+["War Of Ages", "Prevail", "Christian metalcore"],
+["War Of Ages", "All Consuming Fire", "Christian metalcore"],
+["War Of Ages", "False Prophet", "Christian metalcore"],
+["War Of Ages", "Stand Your Ground", "Christian metalcore"],
+["Limp Bizkit", "Hot Dog", "nu metal"],
+["Limp Bizkit", "Nookie", "nu metal"],
+["The Devil Wears Prada", "Ignorance", "metalcore"],
+["War Of Ages", "Psalms", "Christian metalcore"],
+["Slipknot", "Eyeless", "nu metal"],
+["Bullet For My Valentine", "All These Things I Hate (Revolve Around Me)", "metalcore"],
+["Bullet For My Valentine", "Tears Don't Fall", "metalcore"],
+["Slipknot", "Solway Firth", "nu metal"],
+["Slipknot", "Not Long for This World", "nu metal"],
+["Slipknot", "Critical Darling", "nu metal"],
+["Metallica", "One", "thrash"],
+["Trivium", "Pull Harder on the Strings of Your Martyr", "metalcore"],
+["Trivium", "Dying in Your Arms", "metalcore"],
+["Metallica", "For Whom The Bell Tolls", "thrash"],
+["War Of Ages", "Famine", "Christian metalcore"],
+["Cold", "Gone Away (A Song For Starr)", "alternative metal"],
+["Disturbed", "Sons of Plunder", "alternative metal"],
+["Limp Bizkit", "Full Nelson", "nu metal"],
+["Limp Bizkit", "My Generation", "nu metal"],
+["Demon Hunter", "I Will Fail You", "Christian metal"],
+["The Devil Wears Prada", "Chemical", "metalcore"],
+["The Devil Wears Prada", "Salt", "metalcore"],
+["Trivium", "Other Worlds", "metalcore"],
+["Trivium", "Until the World Goes Cold", "metalcore"],
+["Trivium", "The Heart from Your Hate", "metalcore"],
+["Trivium", "Beyond Oblivion", "metalcore"],
+["Trivium", "The Sin and the Sentence", "metalcore"],
+["Disturbed", "Another Way to Die", "alternative metal"],
+["Disturbed", "Inside the Fire", "alternative metal"],
+["Acres", "My Everything", "metalcore"],
+["Acres", "Nothing.", "metalcore"],
+["War Of Ages", "Fullness", "Christian metalcore"],
+["War Of Ages", "From Ashes", "Christian metalcore"],
+["War Of Ages", "No Altars", "Christian metalcore"],
+["War Of Ages", "Warrior", "Christian metalcore"],
+["HELLYEAH", "Leap of Faith", "groove metal"],
+["HELLYEAH", "Soul Killer", "groove metal"],
+["HELLYEAH", "Demons in the Dirt", "groove metal"],
+["Disturbed", "Stricken", "alternative metal"],
+["Disturbed", "The Vengeful One", "alternative metal"],
+["Five Finger Death Punch", "Stranger Than Fiction", "groove metal"],
+["In This Moment", "Whore", "alternative metal"],
+["HELLYEAH", "Sangre Por Sangre (Blood For Blood)", "groove metal"],
+["Static-X", "The Only", "industrial metal"],
+["War Of Ages", "Misery", "Christian metalcore"],
+["Five Finger Death Punch", "Let This Go", "groove metal"],
+["Five Finger Death Punch", "Scar Tissue", "groove metal"],
+["Korn", "A Different World", "nu metal"],
+["Five Finger Death Punch", "Anywhere But Here (Maria Brink Version)", "groove metal"],
+["Disturbed", "The Animal", "alternative metal"],
+["Disturbed", "Hell", "alternative metal"],
+["HELLYEAH", "Love Falls", "groove metal"],
+["Slipknot", "Red Flag", "nu metal"],
+["War Of Ages", "Armageddon", "Christian metalcore"],
+["War Of Ages", "Horror", "Christian metalcore"],
+["War Of Ages", "Eternal", "Christian metalcore"],
+["War Of Ages", "Lack of Clarity", "Christian metalcore"],
+["War Of Ages", "Indecision", "Christian metalcore"],
+["War Of Ages", "Failure", "Christian metalcore"],
+["Disturbed", "Stupify", "alternative metal"],
+["Disturbed", "Voices", "alternative metal"],
+["Five Finger Death Punch", "The Devil's Own", "groove metal"],
+["HELLYEAH", "Human", "groove metal"],
+["HELLYEAH", "Be Unden!able", "groove metal"],
+["HELLYEAH", "Scratch A Lie", "groove metal"],
+["HELLYEAH", "X", "groove metal"],
+["HELLYEAH", "Moth", "groove metal"],
+["Convictions", "Brothers Blood", "metalcore"],
+["Convictions", "The Fear of God", "metalcore"],
+["Convictions", "The Coastal Glow", "metalcore"],
+["Convictions", "Waking Nightmare", "metalcore"],
+["Convictions", "Hurts Like Hell", "metalcore"],
+["Convictions", "Crucible", "metalcore"],
+["Demon Hunter", "I Am a Stone", "Christian metal"],
+["War Of Ages", "Wrath", "Christian metalcore"],
+["War Of Ages", "Jezebel", "Christian metalcore"],
+["War Of Ages", "Envy", "Christian metalcore"],
+["War Of Ages", "Greed", "Christian metalcore"],
+["War Of Ages", "Desire", "Christian metalcore"],
+["War Of Ages", "Collapse", "Christian metalcore"],
+["War Of Ages", "Repentance", "Christian metalcore"],
+["War Of Ages", "Mind Control", "Christian metalcore"],
+["War Of Ages", "Creator", "Christian metalcore"],
+["War Of Ages", "Miles Apart", "Christian metalcore"],
+["War Of Ages", "Sulphur and Salt", "Christian metalcore"],
+["War Of Ages", "Laodicea", "Christian metalcore"],
+["War Of Ages", "Death", "Christian metalcore"],
+["Slipknot", "The Nameless", "nu metal"],
+["Slipknot", "The Heretic Anthem", "nu metal"],
+["Metallica", "Enter Sandman", "thrash"],
+["Slipknot", "Wait and Bleed", "nu metal"],
+["Slipknot", "A Liar's Funeral", "nu metal"],
+["Slipknot", "Birth Of The Cruel", "nu metal"],
+["Slipknot", "Unsainted", "nu metal"],
+["HELLYEAH", "Hush", "groove metal"],
+["Disturbed", "A Reason to Fight", "alternative metal"],
+["Disturbed", "The Light", "alternative metal"],
+["Five Finger Death Punch", "Menace", "groove metal"],
+["Stone Sour", "The Day I Let Go", "alternative metal"],
+["War Of Ages", "Blood of the Earth", "Christian metalcore"],
+["Stone Sour", "The House of Gold & Bones", "alternative metal"],
+["Stone Sour", "'82", "alternative metal"],
+["Stone Sour", "Gravesend", "alternative metal"],
+["Stone Sour", "Black John", "alternative metal"],
+["Five Finger Death Punch", "I Apologize", "groove metal"],
+["Five Finger Death Punch", "Cold", "groove metal"],
+["Convictions", "Sleeping Lotus", "metalcore"],
+["Convictions", "Hurricane", "metalcore"],
+["Oh, Sleeper", "The Finisher", "metalcore"],
+["Slipknot", "Heirloom", "nu metal"],
+["War Of Ages", "The Watchers", "Christian metalcore"],
+["War Of Ages", "Apocalypsis", "Christian metalcore"],
+["War Of Ages", "War", "Christian metalcore"],
+["War Of Ages", "Victorum", "Christian metalcore"],
+["War Of Ages", "Dominus", "Christian metalcore"],
+["Demon Hunter", "Some Of Us", "Christian metal"],
+["Slipknot", "Nero Forte", "nu metal"],
+["Five Finger Death Punch", "Hell to Pay", "groove metal"],
+["Five Finger Death Punch", "Never Enough", "groove metal"],
+["Five Finger Death Punch", "Leave It All Behind", "groove metal"],
+["Five Finger Death Punch", "Darkness Settles In", "groove metal"],
+["Korn", "Coming Undone", "nu metal"],
+["Megadeth", "We’ll Be Back", "thrash"],
+["Slipknot", "Danger Keep Away", "nu metal"],
+["Slipknot", "Before I Forget", "nu metal"],
+["Slipknot", "Circle", "nu metal"],
+["Slipknot", "Opium of the People", "nu metal"],
+["Stone Sour", "Fabuless", "alternative metal"],
+["Stone Sour", "Knievel Has Landed", "alternative metal"],
+["Linkin Park", "Faint", "nu metal"],
+["Slipknot", "Vermilion, Pt. 2", "nu metal"],
+["Stone Sour", "Song #3", "alternative metal"],
+["Five Finger Death Punch", "Far From Home", "groove metal"],
+["Stone Sour", "sillyworld", "alternative metal"],
+["Stone Sour", "Come What(ever) May", "alternative metal"],
+["Disturbed", "Down with the Sickness", "alternative metal"],
+["Stone Sour", "Your God", "alternative metal"],
+["Stone Sour", "Inhale", "alternative metal"],
+["Stone Sour", "Monolith", "alternative metal"],
+["Stone Sour", "Bother", "alternative metal"],
+["Stone Sour", "Stalemate", "alternative metal"],
+["Stone Sour", "The Conflagration", "alternative metal"],
+["Stone Sour", "Blue Smoke", "alternative metal"],
+["Stone Sour", "Do Me a Favor", "alternative metal"],
+["Stone Sour", "Choose", "alternative metal"],
+["Stone Sour", "Cold Reader", "alternative metal"],
+["Stone Sour", "Orchids", "alternative metal"],
+["Stone Sour", "Get Inside", "alternative metal"],
+["Stone Sour", "Unfinished", "alternative metal"],
+["Stone Sour", "Dying", "alternative metal"],
+["Stone Sour", "Say You'll Haunt Me", "alternative metal"],
+["Stone Sour", "Digital (Did You Tell)", "alternative metal"],
+["Stone Sour", "Mission Statement", "alternative metal"],
+["Stone Sour", "Last of the Real", "alternative metal"],
+["Stone Sour", "The Travelers, Pt. 2 - Pt. 2", "alternative metal"],
+["Stone Sour", "Influence of a Drowsy God", "alternative metal"],
+["Stone Sour", "Taciturn", "alternative metal"],
+["Stone Sour", "My Name Is Allen", "alternative metal"],
+["Stone Sour", "A Rumor of Skin", "alternative metal"],
+["Stone Sour", "Absolute Zero", "alternative metal"],
+["Stone Sour", "Gone Sovereign", "alternative metal"],
+["Stone Sour", "Tired", "alternative metal"],
+["Stone Sour", "The Travelers, Pt. 1 - Pt. 1", "alternative metal"],
+["Stone Sour", "Through Glass", "alternative metal"],
+["Five Finger Death Punch", "Walk Away", "groove metal"],
+["Five Finger Death Punch", "My Nemesis", "groove metal"],
+["Linkin Park", "Don't Stay", "nu metal"],
+["Slipknot", "The Dying Song (Time To Sing)", "nu metal"],
+["Five Finger Death Punch", "Meet the Monster", "groove metal"],
+["Five Finger Death Punch", "The Pride", "groove metal"],
+["Five Finger Death Punch", "Bottom of The Top", "groove metal"],
+["Five Finger Death Punch", "Living The Dream", "groove metal"],
+["Slipknot", "Three Nil", "nu metal"],
+["Slipknot", "The Blister Exists", "nu metal"],
+["Slipknot", "This Cold Black", "nu metal"],
+["Slipknot", "Psychosocial", "nu metal"],
+["Five Finger Death Punch", "Boots and Blood", "groove metal"],
+["Slipknot", "Sulfur", "nu metal"],
+["Slipknot", "Gematria (The Killing Name)", "nu metal"],
+["Slipknot", "Killpop", "nu metal"],
+["Slipknot", "AOV", "nu metal"],
+["Slipknot", "Sarcastrophe", "nu metal"],
+["Slipknot", "Duality", "nu metal"],
+["Five Finger Death Punch", "A Place to Die", "groove metal"],
+["Five Finger Death Punch", "Salvation", "groove metal"],
+["Five Finger Death Punch", "No Sudden Movement", "groove metal"],
+["Five Finger Death Punch", "White Knuckles", "groove metal"],
+["Five Finger Death Punch", "Death Before Dishonor", "groove metal"],
+["Powerwolf", "Poison", "power metal"],
+["Powerwolf", "Night of the Werewolves", "power metal"],
+["Powerwolf", "Son of a Wolf", "power metal"],
+["Powerwolf", "Murder at Midnight", "power metal"],
+["Powerwolf", "Higher Than Heaven", "power metal"],
+["Powerwolf", "Army of the Night", "power metal"],
+["Five Finger Death Punch", "Inside Out", "groove metal"],
+["Five Finger Death Punch", "The Bleeding", "groove metal"],
+["Five Finger Death Punch", "Coming Down", "groove metal"],
+["Five Finger Death Punch", "Bulletproof", "groove metal"],
+["Five Finger Death Punch", "War Is the Answer", "groove metal"],
+["Five Finger Death Punch", "Rock Bottom", "groove metal"],
+["Slipknot", "Custer", "nu metal"],
+["Ozzy Osbourne", "Let Me Hear You Scream", "classic heavy metal"],
+["Limp Bizkit", "Break Stuff", "nu metal"],
+["Five Finger Death Punch", "Generation Dead", "groove metal"],
+["Five Finger Death Punch", "Save Your Breath", "groove metal"],
+["Disturbed", "The Game", "alternative metal"],
+["Five Finger Death Punch", "100 Ways to Hate", "groove metal"],
+["Five Finger Death Punch", "Ain't My Last Dance", "groove metal"],
+["Five Finger Death Punch", "Dot Your Eyes", "groove metal"],
+["Five Finger Death Punch", "Anywhere But Here", "groove metal"],
+["Five Finger Death Punch", "Top of the World", "groove metal"],
+["Sleep Token", "The Summoning", "alternative metal"],
+["Five Finger Death Punch", "Lift Me Up", "groove metal"],
+["Slipknot", "Snuff", "nu metal"],
+["Five Finger Death Punch", "F8", "groove metal"],
+["Five Finger Death Punch", "Weight Beneath My Sin", "groove metal"],
+["Five Finger Death Punch", "My Own Hell", "groove metal"],
+["Five Finger Death Punch", "Mama Said Knock You Out", "groove metal"],
+["Five Finger Death Punch", "Cradle to the Grave", "groove metal"],
+["Five Finger Death Punch", "House of the Rising Sun", "groove metal"],
+["Five Finger Death Punch", "Got Your Six", "groove metal"],
+["Five Finger Death Punch", "Bloody", "groove metal"],
+["Five Finger Death Punch", "This Is War", "groove metal"],
+["Five Finger Death Punch", "If I Fall", "groove metal"],
+["Five Finger Death Punch", "Here To Die", "groove metal"],
+["Five Finger Death Punch", "It Doesn't Matter", "groove metal"],
+["Five Finger Death Punch", "Sham Pain", "groove metal"],
+["Five Finger Death Punch", "Gold Gutter", "groove metal"],
+["Five Finger Death Punch", "The Way of the Fist", "groove metal"],
+["Five Finger Death Punch", "Burn MF", "groove metal"],
+["Five Finger Death Punch", "Fake", "groove metal"],
+["Five Finger Death Punch", "AfterLife", "groove metal"],
+["Five Finger Death Punch", "Welcome To The Circus", "groove metal"],
+["Five Finger Death Punch", "Full Circle", "groove metal"],
+["Five Finger Death Punch", "Falling In Hate", "groove metal"],
+["Five Finger Death Punch", "Burn It Down", "groove metal"],
+["Five Finger Death Punch", "Jekyll and Hyde", "groove metal"],
+["Five Finger Death Punch", "A Little Bit Off", "groove metal"],
+["Static-X", "Push It", "industrial metal"],
+["Five Finger Death Punch", "Remember Everything", "groove metal"],
+["Five Finger Death Punch", "Crossing Over", "groove metal"],
+["Five Finger Death Punch", "Gone Away", "groove metal"],
+["Five Finger Death Punch", "No One Gets Left Behind", "groove metal"],
+["Five Finger Death Punch", "Hard To See", "groove metal"],
+["Five Finger Death Punch", "Dying Breed", "groove metal"],
+["Five Finger Death Punch", "Wrong Side of Heaven", "groove metal"],
+["Five Finger Death Punch", "Bad Company", "groove metal"],
+["Five Finger Death Punch", "Under and Over It", "groove metal"],
+["Megadeth", "Peace Sells", "thrash"],
+["Mick Gordon", "Rip & Tear", "video game metal"],
+["Megadeth", "Duke Nukem", "thrash"],
+["Rammstein", "Sonne", "industrial metal"],
+["Epica", "Dedicate Your Heart!", "symphonic metal"],
+["Ozzy Osbourne", "No More Tears", "classic heavy metal"],
+["Rammstein", "Deutschland", "industrial metal"],
+["Limp Bizkit", "Behind Blue Eyes", "nu metal"],
+["SiM", "The Rumbling", "metalcore"],
+["SiM", "Under the Tree", "metalcore"],
+["Black Sabbath", "Iron Man - 2012", "classic heavy metal"],
+["Linkin Park", "Bleed It Out", "nu metal"],
+["Disturbed", "The Sound of Silence", "alternative metal"],
+["Powerwolf", "Sainted by the Storm", "power metal"],
+["Powerwolf", "Killers with the Cross", "power metal"],
+["Sabaton", "Ghost Division", "power metal"],
+["Sabaton", "The Art of War", "power metal"],
+["Thousand Foot Krutch", "E For Extinction", "Christian rock / nu metal"],
+["Crossfade", "We All Bleed", "alternative metal"],
+["Breaking Benjamin", "Through The White", "alternative metal"],
+["Crossfade", "Lay Me Down", "alternative metal"],
+["Crossfade", "Breathing Slowly", "alternative metal"],
+["Linkin Park", "What I've Done", "nu metal"],
+["Papa Roach", "Help", "nu metal"],
+["Evans Blue", "Speak", "alternative metal"],
+["Red", "Never Be The Same", "Christian alt-metal"],
+["Thousand Foot Krutch", "This Is A Call", "Christian rock / nu metal"],
+["Red", "Best Is Yet To Come", "Christian alt-metal"],
+["Thousand Foot Krutch", "Look Away", "Christian rock / nu metal"],
+["12 Stones", "World So Cold", "alternative metal"],
+["Red", "Already Over, Pt. 2", "Christian alt-metal"],
+["Thousand Foot Krutch", "Bring Me To Life", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "Watching Over Me", "Christian rock / nu metal"],
+["Skillet", "Scream", "Christian rock"],
+["NOTHING MORE", "Fade In / Fade Out", "alternative metal"],
+["Thousand Foot Krutch", "Welcome To The Masquerade", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "Forward Motion", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "Fly On the Wall", "Christian rock / nu metal"],
+["STARSET", "Let It Die", "cinematic rock"],
+["Thousand Foot Krutch", "The Part That Hurts The Most (Is Me)", "Christian rock / nu metal"],
+["Three Days Grace", "Neurotic", "alternative metal"],
+["Thousand Foot Krutch", "Let the Sparks Fly", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "War of Change", "Christian rock / nu metal"],
+["Crossfade", "No Giving Up", "alternative metal"],
+["Crossfade", "The Unknown", "alternative metal"],
+["Crossfade", "Already Gone", "alternative metal"],
+["A Day To Remember", "Mr. Highway's Thinking About The End", "metalcore / pop punk"],
+["Papa Roach", "See U in Hell (from the Netflix Series \"Devil May Cry\")", "nu metal"],
+["Evans Blue", "Warrior", "alternative metal"],
+["Evans Blue", "Destroy The Obvious", "alternative metal"],
+["Evans Blue", "In The Shadow", "alternative metal"],
+["Evans Blue", "Alone Not Lonely", "alternative metal"],
+["Three Days Grace", "The High Road", "alternative metal"],
+["Three Days Grace", "Lost in You", "alternative metal"],
+["Crossfade", "So Far Away", "alternative metal"],
+["Evans Blue", "Show Me", "alternative metal"],
+["Evans Blue", "Through Your Eyes", "alternative metal"],
+["Evans Blue", "Dark That Follows", "alternative metal"],
+["Evans Blue", "Possession", "alternative metal"],
+["Evans Blue", "Beg", "alternative metal"],
+["Crossfade", "Cold", "alternative metal"],
+["Crossfade", "Colors", "alternative metal"],
+["Evans Blue", "Over", "alternative metal"],
+["NOTHING MORE", "FREEFALL", "alternative metal"],
+["NOTHING MORE", "Go To War", "alternative metal"],
+["Thousand Foot Krutch", "So Far Gone", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "I Get Wicked", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "The End Is Where We Begin", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "Light Up the Sky", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "We Are", "Christian rock / nu metal"],
+["NOTHING MORE", "I'll Be OK", "alternative metal"],
+["NOTHING MORE", "DOWN THE RIVER", "alternative metal"],
+["Breaking Benjamin", "Blood", "alternative metal"],
+["Breaking Benjamin", "The Dark of You", "alternative metal"],
+["Thousand Foot Krutch", "Breathe You In", "Christian rock / nu metal"],
+["Godsmack", "Under Your Scars", "alternative metal"],
+["Evans Blue", "Eclipsed", "alternative metal"],
+["Red", "Lie To Me (Denial)", "Christian alt-metal"],
+["Red", "Faceless", "Christian alt-metal"],
+["Red", "Hide", "Christian alt-metal"],
+["Red", "Gave It All Away", "Christian alt-metal"],
+["Red", "Wasting Time", "Christian alt-metal"],
+["Red", "Let It Burn", "Christian alt-metal"],
+["Papa Roach", "Scars", "nu metal"],
+["Papa Roach", "Kill The Noise", "nu metal"],
+["Evans Blue", "Beyond The Stars", "alternative metal"],
+["Red", "Lost", "Christian alt-metal"],
+["Thousand Foot Krutch", "Be Somebody", "Christian rock / nu metal"],
+["Papa Roach", "Even If It Kills Me", "nu metal"],
+["Papa Roach", "Wake Up Calling", "nu metal"],
+["Breaking Benjamin", "Ashes of Eden", "alternative metal"],
+["Three Days Grace", "Gone Forever", "alternative metal"],
+["Breaking Benjamin", "Awaken", "alternative metal"],
+["Breaking Benjamin", "Red Cold River", "alternative metal"],
+["Breaking Benjamin", "Feed the Wolf", "alternative metal"],
+["Breaking Benjamin", "Tourniquet", "alternative metal"],
+["Three Days Grace", "Chalk Outline", "alternative metal"],
+["Evans Blue", "Bulletproof", "alternative metal"],
+["Three Days Grace", "Painkiller", "alternative metal"],
+["Three Days Grace", "Human Race", "alternative metal"],
+["Three Days Grace", "I Am Machine", "alternative metal"],
+["Evans Blue", "Who We Are", "alternative metal"],
+["Evans Blue", "Say It", "alternative metal"],
+["Evans Blue", "A Cross and a Girl Named Blessed", "alternative metal"],
+["Rev Theory", "Hell Yeah", "hard rock"],
+["Three Days Grace", "Home", "alternative metal"],
+["Three Days Grace", "World so Cold", "alternative metal"],
+["Seether", "Careless Whisper", "post-grunge"],
+["Red", "Break Me Down", "Christian alt-metal"],
+["Red", "Pieces", "Christian alt-metal"],
+["Red", "Already Over", "Christian alt-metal"],
+["Red", "Let Go", "Christian alt-metal"],
+["Red", "Breathe Into Me", "Christian alt-metal"],
+["Breaking Benjamin", "Never Again", "alternative metal"],
+["Red", "Sever", "Christian alt-metal"],
+["Red", "The Victim", "Christian alt-metal"],
+["Red", "Float", "Christian alt-metal"],
+["Red", "The Evening Hate", "Christian alt-metal"],
+["Red", "The War We Made", "Christian alt-metal"],
+["Red", "Cauterize", "Christian alt-metal"],
+["Seether", "Fine Again", "post-grunge"],
+["Three Days Grace", "Just Like You", "alternative metal"],
+["Skillet", "Feel Invincible", "Christian rock"],
+["Skillet", "The Resistance", "Christian rock"],
+["Egypt Central", "You Make Me Sick", "alternative metal"],
+["Egypt Central", "Different", "alternative metal"],
+["Evans Blue", "Cold (But I'm Still Here)", "alternative metal"],
+["Red", "Infidel", "Christian alt-metal"],
+["Breaking Benjamin", "Crawl", "alternative metal"],
+["Breaking Benjamin", "I Will Not Bow", "alternative metal"],
+["Breaking Benjamin", "Fade Away", "alternative metal"],
+["Three Days Grace", "Let It Die", "alternative metal"],
+["Three Days Grace", "Never Too Late", "alternative metal"],
+["Three Days Grace", "It's All Over", "alternative metal"],
+["Three Days Grace", "Pain", "alternative metal"],
+["Breaking Benjamin", "Dear Agony", "alternative metal"],
+["Alice In Chains", "Rooster", "grunge / alt-metal"],
+["Evanescence", "Going Under", "gothic alt-metal"],
+["Evanescence", "My Heart Is Broken", "gothic alt-metal"],
+["Evanescence", "Call Me When You're Sober", "gothic alt-metal"],
+["Skillet", "Comatose", "Christian rock"],
+["Breaking Benjamin", "The Diary of Jane", "alternative metal"],
+["Evanescence", "My Last Breath", "gothic alt-metal"],
+["Evanescence", "Everybody's Fool", "gothic alt-metal"],
+["Trapt", "Headstrong", "post-grunge"],
+["Seether", "Keep The Dogs At Bay", "post-grunge"],
+["Red", "Feed The Machine", "Christian alt-metal"],
+["Sixx:A.M.", "You Have Come To The Right Place", "hard rock"],
+["Skillet", "Hero", "Christian rock"],
+["Thousand Foot Krutch", "Courtesy Call", "Christian rock / nu metal"],
+["Skillet", "Whispers in the Dark", "Christian rock"],
+["Evanescence", "Lithium", "gothic alt-metal"],
+["Staind", "It's Been Awhile", "nu metal"],
+["Breaking Benjamin", "Failure", "alternative metal"],
+["Evanescence", "Tourniquet", "gothic alt-metal"],
+["Egypt Central", "Over Soon", "alternative metal"],
+["A Day To Remember", "End Of Me", "metalcore / pop punk"],
+["Three Days Grace", "Break", "alternative metal"],
+["Van Halen", "Panama", "hard rock"],
+["Evans Blue", "Thank You", "alternative metal"],
+["Evans Blue", "Crawl Inside", "alternative metal"],
+["Evans Blue", "This Time It's Different", "alternative metal"],
+["Evans Blue", "A Step Back", "alternative metal"],
+["Evans Blue", "The Future in the End", "alternative metal"],
+["Evans Blue", "Sick of It", "alternative metal"],
+["Breaking Benjamin", "Topless", "alternative metal"],
+["Breaking Benjamin", "Until The End", "alternative metal"],
+["Breaking Benjamin", "You", "alternative metal"],
+["Breaking Benjamin", "Evil Angel", "alternative metal"],
+["Breaking Benjamin", "Dance With The Devil", "alternative metal"],
+["Evans Blue", "Erase My Scars", "alternative metal"],
+["Skillet", "Monster", "Christian rock"],
+["Breaking Benjamin", "Breath", "alternative metal"],
+["Three Days Grace", "Riot", "alternative metal"],
+["Evanescence", "Lost In Paradise", "gothic alt-metal"],
+["Seether", "Truth", "post-grunge"],
+["Corey Taylor", "From Can to Can't", ""],
+["NOTHING MORE", "Jenny", "alternative metal"],
+["Seether", "Save Today", "post-grunge"],
+["Three Days Grace", "I Hate Everything About You", "alternative metal"],
+["Three Days Grace", "Over and Over", "alternative metal"],
+["Egypt Central", "Over and Under", "alternative metal"],
+["Sixx:A.M.", "Relief", "hard rock"],
+["Sixx:A.M.", "This Is Gonna Hurt", "hard rock"],
+["Sixx:A.M.", "Hyperventilate", "hard rock"],
+["Sixx:A.M.", "Stars", "hard rock"],
+["Seether", "Words As Weapons", "post-grunge"],
+["Three Days Grace", "Animal I Have Become", "alternative metal"],
+["Adelitas Way", "Invincible", "hard rock"],
+["Evanescence", "Bring Me To Life", "gothic alt-metal"],
+["Soundgarden", "Black Hole Sun", "grunge"],
+["Linkin Park", "The Catalyst", "nu metal"],
+["Survive Said The Prophet", "Paradox", ""],
+["Thousand Foot Krutch", "Take It Out On Me", "Christian rock / nu metal"],
+["Thousand Foot Krutch", "Untraveled Road", "Christian rock / nu metal"],
+["STARSET", "My Demons", "cinematic rock"],
+["Three Days Grace", "The Mountain", "alternative metal"],
+["Crossfade", "Starless", "alternative metal"],
+["Trapt", "Stand Up", "post-grunge"],
+["3 Doors Down", "Changes", "post-grunge"],
+["Sent By Ravens", "We're All Liars", "post-hardcore"],
+["Earshot", "Again", "alternative metal"],
+["Papa Roach", "Forever", "nu metal"],
+["Smile Empty Soul", "Bottom of a Bottle", "post-grunge"],
+["Staind", "Raining Again", "nu metal"],
+["Crossfade", "The Deep End", "alternative metal"],
+["Three Days Grace", "Fallen Angel", "alternative metal"],
+["Three Days Grace", "Kill Me Fast", "alternative metal"],
+["Breaking Benjamin", "So Cold", "alternative metal"],
+["Seether", "Broken", "post-grunge"],
+["Seether", "Like Suicide", "post-grunge"],
+["Seether", "Fake It", "post-grunge"],
+["Seether", "Breakdown", "post-grunge"],
+["Seether", "Illusion", "post-grunge"],
+["Staind", "Outside", "nu metal"],
+["Daughtry", "It's Not Over", "hard rock"],
+["Evanescence", "My Immortal", "gothic alt-metal"],
+["Creed", "One Last Breath", "post-grunge"],
+["Shinedown", "Call Me", "hard rock"],
+["Creed", "Rain", "post-grunge"],
+["3 Doors Down", "Kryptonite", "post-grunge"],
+["Shinedown", "Second Chance", "hard rock"],
+["3 Doors Down", "Believer", "post-grunge"],
+["Shinedown", "45", "hard rock"],
+["The Red Jumpsuit Apparatus", "Face Down", "alternative rock"],
+["10 Years", "Wasteland", "alternative metal"],
+["Architects", "Animals", "metalcore"],
+["Creed", "Bullets", "post-grunge"],
+["Chevelle", "The Red", "alternative metal"],
+["Bullet For My Valentine", "Your Betrayal", "metalcore"],
+["Disturbed", "The Night", "alternative metal"],
+["Flyleaf", "Fire Fire", "alternative metal"],
+["10 Years", "Fix Me", "alternative metal"],
+["Shinedown", "Adrenaline", "hard rock"],
+["Bullet For My Valentine", "Hearts Burst into Fire", "metalcore"],
+["Flyleaf", "Arise", "alternative metal"],
+["Chevelle", "Closure", "alternative metal"],
+["Rise Against", "Savior", "punk rock"],
+["Shinedown", "Sound of Madness", "hard rock"],
+["Breaking Benjamin", "Angels Fall", "alternative metal"],
+["Linkin Park", "Heavy Is the Crown", "nu metal"],
+["Parkway Drive", "Vice Grip", "metalcore"],
+["Creed", "On My Sleeve", "post-grunge"],
+["Foo Fighters", "Everlong", "alternative rock"],
+["Pop Evil", "Torn to Pieces", "hard rock"],
+["Creed", "What If", "post-grunge"],
+["Parkway Drive", "Sleepwalker", "metalcore"],
+["Shinedown", "Diamond Eyes (Boom-Lay Boom-Lay Boom)", "hard rock"],
+["Airbourne", "Ready To Rock", "hard rock"],
+["Five Finger Death Punch", "The Tragic Truth", "groove metal"],
+["Shinedown", "A Symptom Of Being Human", "hard rock"],
+["Chevelle", "Jars", "alternative metal"],
+["Creed", "Higher", "post-grunge"],
+["Parkway Drive", "Crushed", "metalcore"],
+["Shinedown", "Simple Man", "hard rock"],
+["Shinedown", "MONSTERS", "hard rock"],
+["Shinedown", "Bully", "hard rock"],
+["Shinedown", "GET UP", "hard rock"],
+["Shinedown", "If You Only Knew", "hard rock"],
+["Shinedown", "Enemies", "hard rock"],
+["Shinedown", "How Did You Love", "hard rock"],
+["Shinedown", "Cut the Cord", "hard rock"],
+["Shinedown", "The Pilot", "hard rock"],
+["Shinedown", "Wide Open", "hard rock"],
+["Shinedown", "Deep End", "hard rock"],
+["Shinedown", "Bear With Me", "hard rock"],
+["Shinedown", "Machine Gun", "hard rock"],
+["Shinedown", "Imposter", "hard rock"],
+["Shinedown", "Dizzy", "hard rock"],
+["Shinedown", "Young Again", "hard rock"],
+["Shinedown", "Burning Down The Disco", "hard rock"],
+["Shinedown", "At The Bottom", "hard rock"],
+["Shinedown", "Outlaw", "hard rock"],
+["Shinedown", "Three Six Five", "hard rock"],
+["Shinedown", "Safe And Sound", "hard rock"],
+["Shinedown", "Searchlight", "hard rock"],
+["Shinedown", "Killing Fields", "hard rock"],
+["Shinedown", "Daylight", "hard rock"],
+["Shinedown", "Dead Don’t Die", "hard rock"],
+["Shinedown", "America Burning", "hard rock"],
+["Shinedown", "Planet Zero", "hard rock"],
+["Shinedown", "Dysfunctional You", "hard rock"],
+["Shinedown", "No Sleep Tonight", "hard rock"],
+["Shinedown", "Dance, Kid, Dance", "hard rock"],
+["Shinedown", "KILL YOUR CONSCIENCE", "hard rock"],
+["Shinedown", "ATTENTION ATTENTION", "hard rock"],
+["Shinedown", "No More Love", "hard rock"],
+["Shinedown", "Lost in the Crowd", "hard rock"],
+["Shinedown", "Left Out", "hard rock"],
+["Shinedown", "Fly from the Inside", "hard rock"],
+["Shinedown", "BLACK SOUL", "hard rock"],
+["Shinedown", "DEVIL", "hard rock"],
+["Shinedown", "Heroes", "hard rock"],
+["Shinedown", "Save Me", "hard rock"],
+["Shinedown", "I Own You", "hard rock"],
+["Shinedown", "Cyanide Sweet Tooth Suicide", "hard rock"],
+["Shinedown", "Cry for Help", "hard rock"],
+["Shinedown", "Devour", "hard rock"],
+["Creed", "Ode", "post-grunge"],
+["Creed", "Fear", "post-grunge"],
+["Creed", "Say I", "post-grunge"],
+["Creed", "Faceless Man", "post-grunge"],
+["Creed", "Never Die", "post-grunge"],
+["Creed", "Pity For A Dime", "post-grunge"],
+["Creed", "My Own Prison", "post-grunge"],
+["Creed", "The Song You Sing", "post-grunge"],
+["Creed", "Good Fight", "post-grunge"],
+["Creed", "Time", "post-grunge"],
+["Creed", "Full Circle", "post-grunge"],
+["Creed", "One", "post-grunge"],
+["Creed", "Wash Away Those Years", "post-grunge"],
+["Creed", "With Arms Wide Open", "post-grunge"],
+["Creed", "Away In Silence", "post-grunge"],
+["Creed", "Suddenly", "post-grunge"],
+["Creed", "A Thousand Faces", "post-grunge"],
+["Creed", "Bread Of Shame", "post-grunge"],
+["Creed", "Overcome", "post-grunge"],
+["Creed", "Hide", "post-grunge"],
+["Creed", "Stand Here With Me", "post-grunge"],
+["Creed", "My Sacrifice", "post-grunge"],
+["Creed", "Freedom Fighter", "post-grunge"],
+["Creed", "Beautiful", "post-grunge"],
+["Creed", "Are You Ready?", "post-grunge"]
+];
+const STEPS=[1,2,4,7,11,16],MAX=16,NB=64,KEY='riffdle-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
+const label=o=>o.a+' — '+o.t;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ORDER=(()=>{const r=rng(666),o=SONGS.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o})();
+const LIB=SONGS.map((s,i)=>({a:s[0],t:s[1],g:s[2],i}));
+const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(2026,11,19))/864e5)};
+
+let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)store=Object.assign(store,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+// saved daily games store a song's position; shift those saved before 89 songs were removed
+const CUT=[0,1,4,14,15,37,60,71,72,84,105,106,110,116,117,118,119,122,123,124,171,175,177,187,196,197,198,199,200,216,261,267,274,277,278,279,280,281,282,283,284,285,286,287,288,289,290,299,344,363,364,373,437,447,470,474,475,476,477,500,595,596,597,784,794,837,869,872,909,935,941,942,943,944,945,946,947,950,951,952,953,954,955,956,957,958,959,960,961];
+if(store.lib!==2){for(const d in store.days){const r=store.days[d];if(CUT.includes(r.idx)){if(!r.counted)delete store.days[d]}else r.idx-=CUT.filter(c=>c<r.idx).length}store.lib=2;save()}
+
+const S={mode:'daily',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0};
+const au=$('au');
+const pool=()=>S.src==='files'?S.files:LIB;
+const ans=()=>pool()[S.idx];
+const msg=t=>{$('msg').textContent=t||''};
+
+// waveform
+const wr=rng(9);
+$('wave').innerHTML=Array.from({length:NB},(_,i)=>`<i style="height:${Math.round(18+70*wr()*(0.55+0.45*Math.sin(i/5)**2))}%"></i>`).join('');
+const bars=[...$('wave').children];
+$('marks').innerHTML=STEPS.map(s=>`<span style="left:${s/MAX*100}%">${s}s</span>`).join('');
+function span(){return S.done?(au.duration||30):MAX}
+function unlocked(){return S.done?span():STEPS[Math.min(S.guesses.length,5)]}
+function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''})}
+
+// playback
+let raf=0,limit=0;
+const setIcon=on=>{$('pIcon').innerHTML=on?'<rect x="6" y="5" width="5" height="16"/><rect x="15" y="5" width="5" height="16"/>':'<path d="M7 4l15 9-15 9z"/>';$('play').setAttribute('aria-label',on?'Stop':'Play clip')};
+function stop(){au.pause();cancelAnimationFrame(raf);setIcon(false);drawBars(0)}
+async function play(){
+  if(!au.src)return;
+  if(!au.paused){stop();return}
+  limit=unlocked();
+  try{au.currentTime=0}catch(e){}
+  try{await au.play()}catch(e){msg('Playback was blocked. Tap play again.');return}
+  setIcon(true);
+  const tick=()=>{const t=au.currentTime;drawBars(t);$('tNow').textContent=fmt(t);if(t>=limit||au.paused||au.ended){stop();return}raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+}
+$('play').addEventListener('click',play);
+
+// track lookup (Apple iTunes Search API, JSONP)
+function jsonp(url){return new Promise((res,rej)=>{const cb='rf'+Math.random().toString(36).slice(2),s=document.createElement('script');const clean=()=>{clearTimeout(t);try{delete window[cb]}catch(e){}s.remove()};const t=setTimeout(()=>{clean();rej(new Error('timeout'))},7000);window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('blocked'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+async function findTrack(o){
+  const d=await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=20&term='+encodeURIComponent(o.a+' '+o.t.replace(/\(.*?\)/g,'')));
+  const na=norm(o.a),nt=norm(o.t.replace(/\(.*?\)/g,''));
+  const rs=(d.results||[]).filter(r=>r.previewUrl&&norm(r.artistName).includes(na));
+  const hit=rs.find(r=>norm(r.trackName.replace(/\(.*?\)|\[.*?\]/g,''))===nt)||rs.find(r=>norm(r.trackName).startsWith(nt))||rs.find(r=>norm(r.trackName).includes(nt));
+  return hit?{url:hit.previewUrl,art:(hit.artworkUrl100||'').replace('100x100','300x300'),link:hit.trackViewUrl}:null;
+}
+async function loadWeb(candidates){
+  const tok=++S.token;
+  $('play').disabled=true;msg('Tuning up…');
+  for(const idx of candidates){
+    let tr;
+    try{tr=await findTrack(LIB[idx])}catch(e){if(tok!==S.token)return false;blocked();return false}
+    if(tok!==S.token)return false;
+    if(tr){S.idx=idx;S.track=tr;au.src=tr.url;$('play').disabled=false;msg('');return true}
+  }
+  msg('Couldn\'t find a playable clip. Try Unlimited.');return false;
+}
+function blocked(){S.src='blocked';$('fallback').hidden=false;$('play').disabled=true;msg('');$('sub').textContent='Load some songs to start playing.'}
+
+// rounds
+function dailyCandidates(){const d=dayNum(),n=ORDER.length;return Array.from({length:6},(_,k)=>ORDER[((d+k)%n+n)%n])}
+async function newRound(restore){
+  stop();S.guesses=[];S.done=false;S.won=false;S.track=null;S.chosen=null;au.removeAttribute('src');
+  $('result').hidden=true;$('shareTxt').hidden=true;$('q').value='';hideSug();
+  if(S.src==='files'){
+    if(!S.files.length)return;
+    if(restore&&S.files[restore.idx]){S.idx=restore.idx;S.guesses=restore.guesses||[]}else{let k;do{k=Math.floor(Math.random()*S.files.length)}while(S.files.length>1&&k===S.idx);S.idx=k}
+    au.src=S.files[S.idx].url;S.track={};$('play').disabled=false;
+    $('sub').innerHTML=`Your library · <b>${S.files.length}</b> songs loaded`;
+  }else if(S.src==='web'){
+    if(S.mode==='daily'){
+      const d=dayNum(),saved=store.days[d];
+      $('sub').innerHTML=`Daily riff <b>#${d+1}</b> · name the metal song from its opening seconds.`;
+      render();
+      if(saved){S.guesses=saved.guesses;S.done=saved.done;S.won=saved.won;await loadWeb([saved.idx])}
+      else if(await loadWeb(dailyCandidates())){store.days[d]={idx:S.idx,guesses:[],done:false,won:false};save()}
+    }else{
+      $('sub').innerHTML=`Unlimited · <b>${LIB.length}</b> songs in the pit.`;
+      render();
+      if(restore){S.guesses=restore.guesses||[];await loadWeb([restore.idx])}
+      else{const c=[];while(c.length<5){const k=Math.floor(Math.random()*LIB.length);if(!c.includes(k))c.push(k)}await loadWeb(c)}
+    }
+  }
+  render();
+  if(S.done)showResult();
+}
+
+function persist(){
+  if(S.src==='web'&&S.mode==='daily'){const d=dayNum();store.days[d]=Object.assign(store.days[d]||{},{idx:S.idx,guesses:S.guesses,done:S.done,won:S.won});save()}
+}
+function render(){
+  const n=S.guesses.length;
+  $('rows').innerHTML=Array.from({length:6},(_,i)=>{
+    const g=S.guesses[i];
+    if(!g)return `<li class="${i===n&&!S.done?'now':''}"><i></i><span></span></li>`;
+    const ic={skip:'–',wrong:'✕',artist:'~',right:'✓'}[g.k];
+    return `<li class="${g.k}"><i>${ic}</i><span>${g.k==='skip'?'Skipped':esc(g.x)}</span></li>`;
+  }).join('');
+  const misses=S.guesses.filter(g=>g.k!=='right').length,a=ans();
+  $('hint').hidden=!(a&&a.g&&misses>=3&&!S.done);
+  if(a&&a.g)$('hint').textContent='Hint: '+a.g;
+  $('skip').textContent=n>=5?'Give up':`Skip (+${STEPS[n+1]-STEPS[n]}s)`;
+  const off=S.done||!S.track;$('skip').disabled=off;$('go').disabled=off;$('q').disabled=off;
+  $('tEnd').textContent=fmt(S.done?span():MAX);
+  drawBars(0);
+}
+
+function guess(o){
+  const a=ans(),k=(o.a===a.a&&o.t===a.t)?'right':norm(o.a)===norm(a.a)?'artist':'wrong';
+  S.guesses.push({k,x:label(o)});
+  after(k==='right');
+}
+function skip(){S.guesses.push({k:'skip'});after(false)}
+function after(won){
+  stop();$('q').value='';S.chosen=null;hideSug();
+  if(won||S.guesses.length>=6)finish(won);else{persist();render()}
+}
+function finish(won){
+  S.done=true;S.won=won;
+  if(S.src==='web'&&S.mode==='daily'){
+    const d=dayNum(),rec=store.days[d]||{};
+    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec}
+  }
+  persist();render();showResult();play();
+}
+function showResult(){
+  const a=ans(),n=S.guesses.length;
+  $('result').hidden=false;
+  $('rTitle').textContent=a.t;$('rArtist').textContent=a.a+(a.g?' · '+a.g:'');
+  $('verdict').textContent=S.won?`Got it in ${STEPS[n-1]} second${n>1?'s':''}. Horns up.`:'The riff wins this time.';
+  const art=S.track&&S.track.art;$('art').hidden=!art;if(art)$('art').src=art;
+  const ln=S.track&&S.track.link;$('apple').hidden=!ln;if(ln)$('apple').href=ln;
+  $('next').hidden=S.mode==='daily'&&S.src==='web';
+  tickCountdown();
+}
+function tickCountdown(){
+  const el=$('countdown');
+  if(!(S.mode==='daily'&&S.src==='web'&&S.done)){el.textContent='';return}
+  const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),m=Math.max(0,Math.round((mid-now)/6e4));
+  el.textContent=`Next riff in ${Math.floor(m/60)}h ${m%60}m`;
+}
+setInterval(tickCountdown,30000);
+
+function shareText(){
+  const sq=S.guesses.map(g=>({skip:'⬛',wrong:'🟥',artist:'🟧',right:'🟩'}[g.k])).join('')+'⬜'.repeat(6-S.guesses.length);
+  const head=S.mode==='daily'&&S.src==='web'?`Riffdle #${dayNum()+1}`:'Riffdle Unlimited';
+  return `${head} 🤘\n🔊${sq}\n${S.won?`Got it in ${STEPS[S.guesses.length-1]}s`:'Stumped'}`;
+}
+$('share').addEventListener('click',async()=>{
+  const t=shareText();
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied!';setTimeout(()=>$('share').textContent='Copy result',1500)}
+  catch(e){$('shareTxt').textContent=t;$('shareTxt').hidden=false}
+});
+$('next').addEventListener('click',()=>newRound());
+
+// search box
+function hideSug(){$('sug').hidden=true;$('q').setAttribute('aria-expanded','false');S.cur=[];S.act=-1}
+function suggest(){
+  const v=norm($('q').value);if(!v){hideSug();return}
+  const w=v.split(' ');
+  S.cur=pool().filter(o=>{const h=norm(o.a+' '+o.t);return w.every(x=>h.includes(x))}).slice(0,8);
+  S.act=-1;
+  if(!S.cur.length){hideSug();return}
+  $('sug').innerHTML=S.cur.map((o,i)=>`<li role="option" id="s${i}" data-i="${i}" aria-selected="false"><b>${esc(o.t)}</b> — ${esc(o.a)}</li>`).join('');
+  $('sug').hidden=false;$('q').setAttribute('aria-expanded','true');
+}
+function pick(i){const o=S.cur[i];if(!o)return;S.chosen=o;$('q').value=label(o);hideSug();$('q').focus()}
+function mark(){[...$('sug').children].forEach((li,i)=>li.setAttribute('aria-selected',i===S.act));const li=$('s'+S.act);if(li)li.scrollIntoView({block:'nearest'})}
+$('q').addEventListener('input',()=>{S.chosen=null;suggest()});
+$('q').addEventListener('keydown',e=>{
+  if($('sug').hidden)return;
+  if(e.key==='ArrowDown'){e.preventDefault();S.act=Math.min(S.act+1,S.cur.length-1);mark()}
+  else if(e.key==='ArrowUp'){e.preventDefault();S.act=Math.max(S.act-1,0);mark()}
+  else if(e.key==='Enter'&&S.act>=0){e.preventDefault();pick(S.act)}
+  else if(e.key==='Escape')hideSug();
+});
+$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
+$('q').addEventListener('blur',()=>setTimeout(hideSug,150));
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();if(S.done||!S.track)return;
+  const v=norm($('q').value);
+  let o=S.chosen&&label(S.chosen)===$('q').value?S.chosen:pool().find(x=>norm(label(x))===v);
+  if(!o&&v){const w=v.split(' '),m=pool().filter(x=>{const h=norm(x.a+' '+x.t);return w.every(y=>h.includes(y))});if(m.length===1)o=m[0]}
+  if(!o){msg('Pick a song from the list.');$('form').classList.remove('shake');void $('form').offsetWidth;$('form').classList.add('shake');return}
+  if(S.guesses.some(g=>g.x===label(o))){msg('Already tried that one.');return}
+  msg('');guess(o);
+});
+$('skip').addEventListener('click',()=>{if(!S.done&&S.track)skip()});
+
+// modes
+function setMode(m){
+  if(S.src==='files'&&m==='daily')return;
+  S.mode=m;$('bDaily').setAttribute('aria-pressed',m==='daily');$('bFree').setAttribute('aria-pressed',m==='free');
+  if(S.src!=='blocked')newRound();
+}
+$('bDaily').addEventListener('click',()=>setMode('daily'));
+$('bFree').addEventListener('click',()=>setMode('free'));
+
+// own files
+$('files').addEventListener('change',e=>{
+  const fs=[...e.target.files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name));
+  if(!fs.length){msg('No audio files found in that selection.');return}
+  S.files.forEach(f=>URL.revokeObjectURL(f.url));
+  S.files=fs.map(f=>{const base=f.name.replace(/\.[^.]+$/,'').replace(/^\d+[\s._-]+/,'').replace(/_/g,' ');const p=base.split(/\s+-\s+/);return{a:p.length>1?p[0].trim():'Unknown artist',t:(p.length>1?p.slice(1).join(' - '):base).trim(),url:URL.createObjectURL(f)}});
+  S.src='files';S.mode='free';$('fallback').hidden=true;$('bDaily').disabled=true;
+  $('bDaily').setAttribute('aria-pressed','false');$('bFree').setAttribute('aria-pressed','true');
+  msg('');newRound();
+});
+
+// modals
+function modal(h){$('mbody').innerHTML=h;$('modal').hidden=false;$('mx').focus()}
+$('mx').addEventListener('click',()=>$('modal').hidden=true);
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
+const HELP=`<h2>How to play</h2>
+<p>Hit play to hear the intro of a metal song, then search for it and submit your guess.</p>
+<ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
+<li>Six tries. An orange <b>~</b> means right band, wrong song.</li>
+<li>After three misses you get a subgenre hint.</li>
+<li>A new daily riff drops at midnight. Unlimited mode never runs out.</li></ul>
+<p style="color:var(--dim);font-size:14px">Clips are 30-second previews from Apple Music.</p>`;
+$('bHelp').addEventListener('click',()=>modal(HELP));
+$('bStats').addEventListener('click',()=>{
+  const st=store.stats,mx=Math.max(1,...st.dist);
+  modal(`<h2>Stats</h2><p style="color:var(--dim);font-size:14px;margin:0">Daily games in this browser</p>
+  <div class="nums"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played?Math.round(st.wins/st.played*100):0}</b><span>Win %</span></div><div><b>${st.streak}</b><span>Streak</span></div><div><b>${st.max}</b><span>Best</span></div></div>
+  <div class="dist">${st.dist.map((c,i)=>`<div><em>${i<6?STEPS[i]+'s':'✕'}</em><span class="${c===mx&&c?'hi':''}" style="width:${Math.max(6,c/mx*100)}%">${c}</span></div>`).join('')}</div>`);
+});
+
+// boot
+function start(data){
+  if(data&&data.mode==='free'){S.mode='free';$('bDaily').setAttribute('aria-pressed','false');$('bFree').setAttribute('aria-pressed','true')}
+  newRound(data&&data.mode==='free'&&data.idx!=null?data:null);
+  if(!store.seen){store.seen=true;save();modal(HELP)}
+}
+window.claude?.hot?.snapshot(()=>({mode:S.src==='web'?S.mode:'daily',idx:S.src==='web'&&S.mode==='free'?S.idx:null,guesses:S.guesses}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
