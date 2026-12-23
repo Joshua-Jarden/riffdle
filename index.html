@@ -180,7 +180,6 @@ const SONGS=[
 ["Earshot", "Tounge-Tied", "alternative metal"],
 ["Linkin Park", "One Step Closer", "nu metal"],
 ["Linkin Park", "Somewhere I Belong", "nu metal"],
-["As I Lay Dying", "The Sound of Truth", "metalcore"],
 ["Earshot", "Wait", "alternative metal"],
 ["Godsmack", "I Stand Alone", "alternative metal"],
 ["Sevendust", "Denial", "alternative metal"],
@@ -399,7 +398,6 @@ const SONGS=[
 ["Trivium", "The Sin and the Sentence", "metalcore"],
 ["Disturbed", "Another Way to Die", "alternative metal"],
 ["Disturbed", "Inside the Fire", "alternative metal"],
-["Acres", "My Everything", "metalcore"],
 ["Disturbed", "Stricken", "alternative metal"],
 ["Disturbed", "The Vengeful One", "alternative metal"],
 ["Five Finger Death Punch", "Stranger Than Fiction", "groove metal"],
@@ -588,7 +586,6 @@ const SONGS=[
 ["Red", "Never Be The Same", "Christian alt-metal"],
 ["Thousand Foot Krutch", "This Is A Call", "Christian rock / nu metal"],
 ["Red", "Best Is Yet To Come", "Christian alt-metal"],
-["12 Stones", "World So Cold", "alternative metal"],
 ["Thousand Foot Krutch", "Bring Me To Life", "Christian rock / nu metal"],
 ["Skillet", "Scream", "Christian rock"],
 ["NOTHING MORE", "Fade In / Fade Out", "alternative metal"],
@@ -752,14 +749,12 @@ const SONGS=[
 ["3 Doors Down", "Believer", "post-grunge"],
 ["Shinedown", "45", "hard rock"],
 ["The Red Jumpsuit Apparatus", "Face Down", "alternative rock"],
-["10 Years", "Wasteland", "alternative metal"],
 ["Architects", "Animals", "metalcore"],
 ["Creed", "Bullets", "post-grunge"],
 ["Chevelle", "The Red", "alternative metal"],
 ["Bullet For My Valentine", "Your Betrayal", "metalcore"],
 ["Disturbed", "The Night", "alternative metal"],
 ["Flyleaf", "Fire Fire", "alternative metal"],
-["10 Years", "Fix Me", "alternative metal"],
 ["Shinedown", "Adrenaline", "hard rock"],
 ["Bullet For My Valentine", "Hearts Burst into Fire", "metalcore"],
 ["Flyleaf", "Arise", "alternative metal"],
@@ -858,18 +853,6 @@ const SONGS=[
 ["Breaking Benjamin", "Had Enough", "alternative metal"],
 ["Breaking Benjamin", "Give Me A Sign", "alternative metal"],
 ["Avenged Sevenfold", "Nightmare", "heavy metal"],
-["Avenged Sevenfold", "Afterlife", "heavy metal"],
-["Avenged Sevenfold", "A Little Piece of Heaven", "heavy metal"],
-["Avenged Sevenfold", "Bat Country", "heavy metal"],
-["Avenged Sevenfold", "Shepherd of Fire", "heavy metal"],
-["Avenged Sevenfold", "Dear God", "heavy metal"],
-["Avenged Sevenfold", "Welcome to the Family", "heavy metal"],
-["Avenged Sevenfold", "Unholy Confessions", "heavy metal"],
-["Avenged Sevenfold", "Gunslinger", "heavy metal"],
-["Avenged Sevenfold", "Seize the Day", "heavy metal"],
-["Avenged Sevenfold", "Buried Alive", "heavy metal"],
-["Avenged Sevenfold", "Almost Easy", "heavy metal"],
-["Avenged Sevenfold", "This Means War", "heavy metal"],
 ["Sleep Token", "Take Me Back To Eden", "alternative metal"],
 ["Sleep Token", "Caramel", "alternative metal"],
 ["Sleep Token", "Granite", "alternative metal"],
@@ -1073,8 +1056,6 @@ const SONGS=[
 ["Bad Omens", "V.A.N", "metalcore"],
 ["Bad Omens", "The Grey", "metalcore"],
 ["Bad Omens", "CONCRETE JUNGLE", "metalcore", 1817382426],
-["Bad Omens", "Take Me First", "metalcore"],
-["Bad Omens", "Never Know", "metalcore"],
 ["Bad Omens", "Dying To Love", "metalcore"],
 ["Linkin Park", "In the End", "nu metal"],
 ["Linkin Park", "Numb", "nu metal"],
@@ -1213,14 +1194,15 @@ try{const x=JSON.parse(localStorage.getItem(KEY));if(x)store=Object.assign(store
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 // saved daily games store a song's position; shift those saved before songs were removed.
 // CUT: 89 songs (1,079 to 990). CUT2: 323 songs with 5M streams or fewer (990 to 667).
-// CUT3: 15 Nickelback songs (1,038 to 1,023).
+// CUT3: 15 Nickelback songs (1,038 to 1,023). CUT4: 19 songs, 12 of them Avenged Sevenfold (1,023 to 1,004).
 const CUT=[0,1,4,14,15,37,60,71,72,84,105,106,110,116,117,118,119,122,123,124,171,175,177,187,196,197,198,199,200,216,261,267,274,277,278,279,280,281,282,283,284,285,286,287,288,289,290,299,344,363,364,373,437,447,470,474,475,476,477,500,595,596,597,784,794,837,869,872,909,935,941,942,943,944,945,946,947,950,951,952,953,954,955,956,957,958,959,960,961];
 const CUT2=[2,13,15,16,17,18,20,21,22,23,24,25,26,29,30,31,32,36,39,40,41,44,45,54,57,58,59,65,66,67,68,69,74,75,76,78,91,92,93,94,95,97,99,100,101,102,103,104,107,108,109,110,111,112,113,114,115,116,117,122,123,126,127,128,129,130,132,133,134,135,136,137,140,142,145,146,147,148,149,150,151,152,153,154,155,156,157,158,160,164,165,166,167,168,169,170,173,174,175,176,179,180,182,183,184,185,186,187,188,190,191,192,198,216,217,218,219,221,222,223,224,225,227,228,236,237,238,239,240,241,242,245,246,247,248,249,251,255,256,268,269,270,271,272,274,275,276,277,278,279,280,281,282,283,284,285,291,292,293,294,295,297,298,299,300,301,302,303,309,310,311,312,313,315,317,318,319,320,321,322,323,324,325,326,328,331,332,333,334,335,336,337,338,357,361,362,363,371,372,373,374,375,376,379,380,384,388,389,390,391,394,395,396,397,398,415,416,417,418,421,422,433,449,450,451,452,453,454,455,456,463,472,473,474,475,476,477,482,483,486,487,488,489,490,491,493,494,495,496,497,498,499,500,501,502,503,504,505,517,518,520,521,522,525,526,527,529,530,531,532,533,534,555,557,561,563,574,671,685,691,695,697,699,703,715,717,718,722,723,724,725,729,738,743,747,748,764,768,781,782,783,784,786,794,814,826,827,829,830,849,851,867,880,929,930,931,932,933,934,935,937,938,939];
 const CUT3=[983,984,985,986,987,988,989,990,991,992,993,994,995,996,997];
+const CUT4=[7,226,415,579,586,685,686,687,688,689,690,691,692,693,694,695,696,900,901];
 // the daily song for Dec 22, 2026 was in CUT2; a finished game with a removed song gets position -1 and shows this
 const GONE={a:'Wolves At The Gate',t:'(The Wasteland) PAIN',g:'metalcore'};
 function dropSongs(cut){for(const d in store.days){const r=store.days[d];if(!cut.includes(r.idx))r.idx-=cut.filter(c=>c<r.idx).length;else if(r.counted)r.idx=-1;else delete store.days[d]}}
-if(store.lib!==4){if(store.lib!==3){if(store.lib!==2)dropSongs(CUT);dropSongs(CUT2)}dropSongs(CUT3);store.lib=4;save()}
+if(store.lib!==5){if(store.lib!==4){if(store.lib!==3){if(store.lib!==2)dropSongs(CUT);dropSongs(CUT2)}dropSongs(CUT3)}dropSongs(CUT4);store.lib=5;save()}
 
 const S={mode:'daily',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0};
 const au=$('au');
