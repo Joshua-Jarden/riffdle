@@ -1254,7 +1254,10 @@ const SONGS=[
 ["Sleep Token", "Euclid", "progressive metal", 2023, 1669570023],
 ["Slaughter to Prevail", "Demolisher", "deathcore", 2020, 1817267126],
 ["A Day To Remember", "Better Off This Way", "metalcore", 2010, 1558582334],
-["Rain City Drive", "Talk to a Friend", "post-hardcore", 2020, 6818296349],
+["Rain City Drive", "Talk to a Friend", "post-hardcore", 2020, 6818296349]
+];
+// More songs that play only when their genre is picked; same columns as SONGS. Not in the daily or the main total.
+const EXTRA=[
 ["Bring Me The Horizon", "Happy Song", "metalcore", 2015, 1017342978],
 ["Bring Me The Horizon", "Shadow Moses", "metalcore", 2013, 598282733],
 ["Bring Me The Horizon", "Doomed", "metalcore", 2015, 1021582759],
@@ -2138,7 +2141,7 @@ const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
 const label=o=>o.a+' — '+o.t;
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const ORDER=(()=>{const r=rng(666),o=SONGS.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o})();
-// the genre buttons, and the SONGS genres each one covers. Every genre in SONGS must be under a button.
+// the genre buttons, and the SONGS genres each one covers. Every genre in SONGS and EXTRA must be under a button.
 const GENRES=[
 ['Metalcore',['metalcore','metalcore / pop punk','deathcore','Christian metal']],
 ['Nu metal',['nu metal','Christian rock / nu metal']],
@@ -2156,10 +2159,12 @@ const GENRES=[
 ['Post-hardcore',['post-hardcore']],
 ['Christian',[]]
 ];
-const CHR='Christian',inGenre=(o,n)=>n===CHR?o.c:!o.x&&GENRES.find(g=>g[0]===n)[1].includes(o.g);
-// x marks a CHRISTIAN song: it plays only when Christian is picked, never in the daily, and isn't in the main total.
-// c marks every Christian song, including the ones in SONGS by a band in CHRISTIAN_BANDS.
-const LIB=[...SONGS,...CHRISTIAN].map((s,i)=>({a:s[0],t:s[1],g:s[2],y:s[3],k:s[4],i,x:i>=SONGS.length,c:i>=SONGS.length||CHRISTIAN_BANDS.includes(s[0])}));
+const CHR='Christian',inGenre=(o,n)=>n===CHR?o.c:!o.h&&GENRES.find(g=>g[0]===n)[1].includes(o.g);
+// x marks an EXTRA or CHRISTIAN song: it plays only when its genre is picked, never in the daily, and isn't in the main total.
+// h marks a CHRISTIAN song, which comes up under Christian and no other genre.
+// c marks every Christian song, including the ones in SONGS and EXTRA by a band in CHRISTIAN_BANDS.
+// SONGS must stay first and EXTRA second: saved daily games store a position in this list.
+const LIB=[...SONGS,...EXTRA,...CHRISTIAN].map((s,i)=>({a:s[0],t:s[1],g:s[2],y:s[3],k:s[4],i,x:i>=SONGS.length,h:i>=SONGS.length+EXTRA.length,c:i>=SONGS.length+EXTRA.length||CHRISTIAN_BANDS.includes(s[0])}));
 const ERAS=[['80s & earlier',0,1989],['90s',1990,1999],['2000s',2000,2009],['2010s',2010,2019],['2020s',2020,9999]];
 const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(2026,11,19))/864e5)};
 
@@ -2182,13 +2187,15 @@ const CUT6=[916];
 const GONE={a:'Wolves At The Gate',t:'(The Wasteland) PAIN',g:'metalcore'};
 function dropSongs(cut){for(const d in store.days){const r=store.days[d];if(!cut.includes(r.idx))r.idx-=cut.filter(c=>c<r.idx).length;else if(r.counted)r.idx=-1;else delete store.days[d]}}
 if(store.lib!==7){if(store.lib!==6){if(store.lib!==5){if(store.lib!==4){if(store.lib!==3){if(store.lib!==2)dropSongs(CUT);dropSongs(CUT2)}dropSongs(CUT3)}dropSongs(CUT4)}dropSongs(CUT5)}dropSongs(CUT6);store.lib=7;save()}
+// EXTRA was briefly part of the daily on Dec 25, 2026; let an unplayed daily from then pick again from SONGS
+for(const d in store.days){const r=store.days[d];if(r.idx>=SONGS.length&&!r.done&&!r.guesses.length)delete store.days[d]}
 
 const S={mode:'daily',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0,recent:[]};
 const au=$('au');
 const pool=()=>S.src==='files'?S.files:LIB;
-// songs offered in the search box: the Christian extras only while they can come up
-const guessable=()=>S.src==='files'?S.files:LIB.filter(o=>!o.x||(S.mode==='free'&&(store.genres.includes(CHR)||(ans()||{}).x)));
-// Unlimited songs in the chosen genres and eras; none chosen means all of them, without the Christian extras
+// songs offered in the search box: the genre-only ones just while their genre can come up
+const guessable=()=>{if(S.src==='files')return S.files;const a=ans()||{},gs=GENRES.map(g=>g[0]).filter(n=>(S.mode==='free'&&store.genres.includes(n))||(a.x&&inGenre(a,n)));return LIB.filter(o=>!o.x||gs.some(n=>inGenre(o,n)))};
+// Unlimited songs in the chosen genres and eras; none chosen means all of them, without the genre-only songs
 const inGenres=o=>store.genres.length?store.genres.some(n=>inGenre(o,n)):!o.x;
 const inEra=o=>!store.eras.length||store.eras.some(e=>o.y>=ERAS[e][1]&&o.y<=ERAS[e][2]);
 const fits=o=>inGenres(o)&&inEra(o);
@@ -2447,7 +2454,7 @@ const HELP=`<h2>How to play</h2>
 <ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
 <li>Six tries. An orange <b>~</b> means right band, wrong song.</li>
 <li>After three misses you get a subgenre hint. If you picked a genre, the hint is the release year and the band's first letter instead.</li>
-<li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Christian has extra songs that only play when you pick it.</li></ul>
+<li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Every genre has extra songs that only play when you pick it.</li></ul>
 <p style="color:var(--dim);font-size:14px">Clips are 30-second previews from Apple Music.</p>`;
 $('bHelp').addEventListener('click',()=>modal(HELP));
 $('bStats').addEventListener('click',()=>{
