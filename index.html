@@ -1742,7 +1742,7 @@ const btns=names=>['All',...names].map(t=>`<button type="button">${esc(t)}</butt
 $('genreBtns').innerHTML=btns(GENRES.map(g=>g[0]));
 $('eraBtns').innerHTML=btns(ERAS.map(e=>e[0]));
 // keep a finished result, or a song that still fits; otherwise deal a new one
-function picked(){save();renderPicks();if(!S.track||(!S.done&&!fits(ans())))newRound()}
+function picked(){save();renderPicks();if(!S.track||(!S.done&&!fits(ans())))newRound();else render()}
 const pressed=(id,e)=>[...$(id).children].indexOf(e.target.closest('button'))-1;
 const toggle=(on,v)=>on.includes(v)?on.filter(x=>x!==v):[...on,v];
 $('genreBtns').addEventListener('click',e=>{
@@ -1785,6 +1785,11 @@ async function newRound(restore){
 function persist(){
   if(S.src==='web'&&S.mode==='daily'){const d=dayNum();store.days[d]=Object.assign(store.days[d]||{},{idx:S.idx,guesses:S.guesses,done:S.done,won:S.won});save()}
 }
+// the subgenre, or the year and the band's first letter when the player picked a genre and already knows it
+function hintFor(a){
+  if(S.src!=='web'||S.mode!=='free'||!store.genres.length)return a.g;
+  return `released in ${a.y}, and the band's name starts with ${a.a.replace(/^The /,'')[0].toUpperCase()}`;
+}
 function render(){
   const n=S.guesses.length;
   $('rows').innerHTML=Array.from({length:6},(_,i)=>{
@@ -1795,7 +1800,7 @@ function render(){
   }).join('');
   const misses=S.guesses.filter(g=>g.k!=='right').length,a=ans();
   $('hint').hidden=!(a&&a.g&&misses>=3&&!S.done);
-  if(a&&a.g)$('hint').textContent='Hint: '+a.g;
+  if(a&&a.g)$('hint').textContent='Hint: '+hintFor(a);
   $('skip').textContent=n>=5?'Give up':`Skip (+${STEPS[n+1]-STEPS[n]}s)`;
   const off=S.done||!S.track;$('skip').disabled=off;$('go').disabled=off;$('q').disabled=off;
   $('tEnd').textContent=fmt(S.done?span():MAX);
@@ -1913,7 +1918,7 @@ const HELP=`<h2>How to play</h2>
 <p>Hit play to hear the intro of a metal song, then search for it and submit your guess.</p>
 <ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
 <li>Six tries. An orange <b>~</b> means right band, wrong song.</li>
-<li>After three misses you get a subgenre hint.</li>
+<li>After three misses you get a subgenre hint. If you picked a genre, the hint is the release year and the band's first letter instead.</li>
 <li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Christian has extra songs that only play when you pick it.</li></ul>
 <p style="color:var(--dim);font-size:14px">Clips are 30-second previews from Apple Music.</p>`;
 $('bHelp').addEventListener('click',()=>modal(HELP));
