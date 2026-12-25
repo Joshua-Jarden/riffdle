@@ -60,13 +60,20 @@ main{max-width:640px;margin:0 auto;padding:16px}
 <p id="msg" role="status"></p>
 
 <style>
-#eras{margin:0 0 14px;padding:0;border:0}
-#eras legend{padding:0;margin:0 0 6px;font-size:16px;color:var(--dim)}
-#eraBtns{display:flex;gap:6px;flex-wrap:wrap}
-#eraBtns button{padding:0 14px}
-#eraBtns button[aria-pressed=true]{background:var(--red)}
+#picks{margin:0 0 14px;padding:0 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#picks summary{padding:10px 0;font-weight:700;cursor:pointer}
+#picks summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#picked{color:var(--dim);font-weight:400}
+.pick{margin:0 0 14px;padding:0;border:0}
+.pick legend{padding:0;margin:0 0 6px;font-size:16px;color:var(--dim)}
+.pick div{display:flex;gap:6px;flex-wrap:wrap}
+.pick button{padding:0 14px}
+.pick button[aria-pressed=true]{background:var(--red)}
 </style>
-<fieldset id="eras" hidden><legend>Pick one era or several</legend><div id="eraBtns"></div></fieldset>
+<details id="picks" hidden><summary>Genres and eras<span id="picked"></span></summary>
+<fieldset class="pick"><legend>Pick one genre or several</legend><div id="genreBtns"></div></fieldset>
+<fieldset class="pick"><legend>Pick one era or several</legend><div id="eraBtns"></div></fieldset>
+</details>
 
 <style>
 #rows{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
@@ -312,7 +319,7 @@ const SONGS=[
 ["Metallica", "Moth Into Flame", "thrash", 2016],
 ["Metallica", "The Unforgiven", "thrash", 1991],
 ["Metallica", "...And Justice For All", "thrash", 1988],
-["We Came As Romans", "Glad You Came", "", 2012],
+["We Came As Romans", "Glad You Came", "metalcore", 2012],
 ["Apocalyptica", "I Don't Care", "symphonic metal", 2007],
 ["Quiet Riot", "Cum on Feel the Noize", "heavy metal", 1983],
 ["Stone Sour", "Hesitate", "alternative metal", 2010],
@@ -621,7 +628,7 @@ const SONGS=[
 ["Evanescence", "Bring Me To Life", "gothic alt-metal", 2003],
 ["Soundgarden", "Black Hole Sun", "grunge", 1994],
 ["Linkin Park", "The Catalyst", "nu metal", 2010],
-["Survive Said The Prophet", "Paradox", "", 2023],
+["Survive Said The Prophet", "Paradox", "post-hardcore", 2023],
 ["Thousand Foot Krutch", "Take It Out On Me", "Christian rock / nu metal", 2011],
 ["Thousand Foot Krutch", "Untraveled Road", "Christian rock / nu metal", 2014],
 ["Three Days Grace", "The Mountain", "alternative metal", 2018],
@@ -1250,6 +1257,355 @@ const SONGS=[
 ["A Day To Remember", "Better Off This Way", "metalcore", 2010, 1558582334],
 ["Rain City Drive", "Talk to a Friend", "post-hardcore", 2020, 6818296349]
 ];
+// Christian songs that play only when the Christian genre is picked; same columns as SONGS. Not in the daily or the main total.
+// Don't move one into SONGS without taking it out of here.
+const CHRISTIAN=[
+["Acres & Silent Planet", "Nothing.", "Christian metalcore", 2023, 1652733336],
+["Amongst the Giants", "Adversary", "Christian metal", 2022, 1640359347],
+["Amongst the Giants", "Black Box", "Christian metal", 2022, 1640359348],
+["Amongst the Giants", "Lamenter", "Christian metal", 2022, 1640359353],
+["Amongst the Giants", "Medicated", "Christian metal", 2022, 1640359351],
+["Amongst the Giants", "Too Late", "Christian metal", 2018, 1437664054],
+["Ashes Remain", "On My Own", "Christian rock", 2011, 1545541283],
+["Ashes Remain", "Right Here", "Christian rock", 2011, 1545541526],
+["Attalus", "Coming Clean", "Christian rock", 2015, 985795475],
+["August Burns Red", "Behemoth", "Christian metalcore", 2026, 1879684122],
+["August Burns Red", "Existence", "Christian metalcore", 2009, 1538017161],
+["August Burns Red", "Float", "Christian metalcore", 2017, 1440945263],
+["August Burns Red", "Premonition", "Christian metalcore", 2023, 1649179251],
+["August Burns Red", "The Cleansing", "Christian metalcore", 2023, 1649179254],
+["August Burns Red", "Too Late For Roses", "Christian metalcore", 2005, 1538026804],
+["The Birdsongs", "Will You Save Me?", "Christian rock", 2012, 580520501],
+["Bloodlines", "Babylon", "Christian metalcore", 2018, 1473537761],
+["Bloodlines", "Colder", "Christian metalcore", 2020, 1584925481],
+["Bloodlines", "Hevel", "Christian metalcore", 2021, 1584925483],
+["Bloodlines", "Holiness Cries", "Christian metalcore", 2024, 1746298657],
+["Bloodlines", "Holy", "Christian metalcore", 2024, 1746298810],
+["Bloodlines", "Lotus", "Christian metalcore", 2021, 1584925234],
+["Bloodlines", "Psalm of the Depths", "Christian metalcore", 2024, 1746298799],
+["Bloodlines", "Revivalist", "Christian metalcore", 2026, 6820192994],
+["Bloodlines", "So Much To Lose", "Christian metalcore", 2026, 6820192882],
+["Bloodlines", "Spiritual Warfare", "Christian metalcore", 2019, 1473537768],
+["Casting Crowns", "East To West", "Christian rock", 2007, 1481258634],
+["Casting Crowns", "Praise You In This Storm", "Christian rock", 2005, 269441147],
+["Casting Crowns", "Set Me Free", "Christian rock", 2005, 269441303],
+["Casting Crowns", "Slow Fade", "Christian rock", 2007, 262038748],
+["Collapse//Revive", "Unleavened", "Christian metal", 2022, 1656016086],
+["Confessions of a Traitor", "Fatal Frame", "Christian metalcore", 2024, 1796479653],
+["Confessions of a Traitor", "Let It Consume Me", "Christian metalcore", 2025, 1796479898],
+["Convictions", "Bend The Knee", "Christian metalcore", 2025, 1797314754],
+["Convictions", "Brothers Blood", "Christian metalcore", 2016, 1274670727],
+["Convictions", "Burdens", "Christian metalcore", 2012, 530336040],
+["Convictions", "Charlatan", "Christian metalcore", 2016, 1274671571],
+["Convictions", "Clouded Mind", "Christian metalcore", 2016, 1274671574],
+["Convictions", "Crucible", "Christian metalcore", 2024, 1797314234],
+["Convictions", "Deceptive Heart", "Christian metalcore", 2018, 1372282076],
+["Convictions", "Divided", "Christian metalcore", 2018, 1372282078],
+["Convictions", "Everything I Never Told You", "Christian metalcore", 2021, 1558269541],
+["Convictions", "Exodus, The End of Us", "Christian metalcore", 2018, 1372281780],
+["Convictions", "False Witnesses", "Christian metalcore", 2018, 1372282338],
+["Convictions", "Feel Alive", "Christian metalcore", 2018, 1372282334],
+["Convictions", "Four Horses", "Christian metalcore", 2024, 1797314221],
+["Convictions", "Glaciers", "Christian metalcore", 2016, 1274670730],
+["Convictions", "Healing Hands", "Christian metalcore", 2016, 1274671579],
+["Convictions", "Heart of Fire", "Christian metalcore", 2013, 773804226],
+["Convictions", "Hope for the Broken", "Christian metalcore", 2018, 1372282776],
+["Convictions", "House of Lies", "Christian metalcore", 2016, 1274670726],
+["Convictions", "Hurricane", "Christian metalcore", 2019, 1558269536],
+["Convictions", "Hurts Like Hell", "Christian metalcore", 2024, 1750535977],
+["Convictions", "Last Cell", "Christian metalcore", 2021, 1558269758],
+["Convictions", "Metanoia", "Christian metalcore", 2025, 1797314755],
+["Convictions", "Reckless", "Christian metalcore", 2018, 1372282353],
+["Convictions", "Serotonin", "Christian metalcore", 2016, 1274671572],
+["Convictions", "Sleeping Lotus", "Christian metalcore", 2024, 1797314212],
+["Convictions", "Stigmata", "Christian metalcore", 2022, 1645765658],
+["Convictions", "Swansong", "Christian metalcore", 2024, 1797314430],
+["Convictions", "Teeth", "Christian metalcore", 2021, 1558269534],
+["Convictions", "The Coastal Glow", "Christian metalcore", 2024, 1797314426],
+["Convictions", "The Drifter", "Christian metalcore", 2013, 773804219],
+["Convictions", "The End Is Nigh", "Christian metalcore", 2024, 1797313967],
+["Convictions", "The Fear of God", "Christian metalcore", 2024, 1797314436],
+["Convictions", "The Price of Grace", "Christian metalcore", 2021, 1558269527],
+["Convictions", "The War That Followed Me Home", "Christian metalcore", 2021, 1558269522],
+["Convictions", "The Will", "Christian metalcore", 2015, 1019284904],
+["Convictions", "Voices (They Want Me Dead)", "Christian metalcore", 2018, 1372282077],
+["Convictions", "Waking Nightmare", "Christian metalcore", 2024, 1797314422],
+["Convictions", "We Are Violence", "Christian metalcore", 2018, 1372282086],
+["Convictions", "Wreckage", "Christian metalcore", 2021, 1558274043],
+["Corpus Christi", "(Seeing You Again) For The First Time", "Christian metalcore", 2010, 1558587792],
+["Corpus Christi", "A Portrait Of Modern Greed", "Christian metalcore", 2010, 1558587567],
+["Corpus Christi", "Baptized In Fire", "Christian metalcore", 2009, 1558597092],
+["Corpus Christi", "Betrayed Redemption", "Christian metalcore", 2010, 1558587700],
+["Corpus Christi", "Broken Man", "Christian metalcore", 2010, 1558587714],
+["Corpus Christi", "Fight For Your King", "Christian metalcore", 2009, 1558597113],
+["Corpus Christi", "Little Miss Let You Know", "Christian metalcore", 2010, 1558587704],
+["Corpus Christi", "Monuments", "Christian metalcore", 2010, 1558587574],
+["Crucify the Flesh", "Desert Song", "Christian metal", 2019, 1485714058],
+["Crucify the Flesh", "Glory to God", "Christian metal", 2015, 958817345],
+["Crucify the Flesh", "New Identity", "Christian metal", 2015, 958817344],
+["Crucify the Flesh", "Overcome", "Christian metal", 2015, 958817342],
+["Crucify the Flesh", "Revival", "Christian metal", 2015, 958817347],
+["Crucify the Flesh", "Seed", "Christian metal", 2019, 1485714037],
+["Crucify the Flesh", "The Shema", "Christian metal", 2015, 958817341],
+["Darkness Divided", "Back Breaker", "Christian metalcore", 2016, 1558947868],
+["Darkness Divided", "The Hands That Bled", "Christian metalcore", 2014, 1558594902],
+["Demon Hunter", "ALONG THE WAY", "Christian metal", 2022, 1630473564],
+["Demon Hunter", "ANOTHER PLACE", "Christian metal", 2022, 1630473556],
+["Demon Hunter", "Black Stained Glass", "Christian metal", 2024, 1743418950],
+["Demon Hunter", "Blood in the Tears", "Christian metal", 2010, 1538029730],
+["Demon Hunter", "Breaking Through Me", "Christian metal", 2025, 1830297156],
+["Demon Hunter", "By A Thread", "Christian metal", 2025, 1830297153],
+["Demon Hunter", "Carry Me Down", "Christian metal", 2007, 1538013573],
+["Demon Hunter", "Close Enough", "Christian metal", 2019, 1443972161],
+["Demon Hunter", "Cold Blood", "Christian metal", 2017, 1538051421],
+["Demon Hunter", "Cold Winter Sun", "Christian metal", 2016, 1538051406],
+["Demon Hunter", "Cross to Bear", "Christian metal", 2014, 1538018194],
+["Demon Hunter", "Crucifix", "Christian metal", 2012, 1538015679],
+["Demon Hunter", "Cut to Fit", "Christian metal", 2019, 1443971277],
+["Demon Hunter", "Death", "Christian metal", 2014, 1538017853],
+["Demon Hunter", "DEFENSE MECHANISM", "Christian metal", 2022, 1630534100],
+["Demon Hunter", "Deteriorate", "Christian metal", 2005, 1538010964],
+["Demon Hunter", "Driving Nails", "Christian metal", 2010, 1538029235],
+["Demon Hunter", "Fear is Not My Guide", "Christian metal", 2019, 1443972853],
+["Demon Hunter", "Fire to My Soul", "Christian metal", 2005, 1538011156],
+["Demon Hunter", "FREEDOM IS DEAD", "Christian metal", 2022, 1630473557],
+["Demon Hunter", "Gasoline", "Christian metal", 2014, 1538018459],
+["Demon Hunter", "God Forsaken", "Christian metal", 2012, 1538015682],
+["Demon Hunter", "Grey Matter", "Christian metal", 2019, 1443972169],
+["Demon Hunter", "Half as Dead", "Christian metal", 2017, 1538051417],
+["Demon Hunter", "Hang The Fire", "Christian metal", 2025, 1830297158],
+["Demon Hunter", "HEAVEN DON'T CRY", "Christian metal", 2022, 1630497958],
+["Demon Hunter", "I Don't Believe You", "Christian metal", 2019, 1443972452],
+["Demon Hunter", "I'm Done", "Christian metal", 2025, 1830297154],
+["Demon Hunter", "Jesus Wept", "Christian metal", 2017, 1538051222],
+["Demon Hunter", "Lesser Gods", "Christian metal", 2019, 1443972355],
+["Demon Hunter", "Lifewar", "Christian metal", 2010, 1538029217],
+["Demon Hunter", "Light Bends", "Christian metal", 2025, 1830297151],
+["Demon Hunter", "Loneliness (Resurrected)", "Christian metal", 2021, 1544518808],
+["Demon Hunter", "More Than Bones", "Christian metal", 2019, 1443972440],
+["Demon Hunter", "My Destiny", "Christian metal", 2012, 1538015690],
+["Demon Hunter", "My Place In The Dirt", "Christian metal", 2025, 1830297149],
+["Demon Hunter", "My Throat Is an Open Grave", "Christian metal", 2002, 1538024148],
+["Demon Hunter", "Not I", "Christian metal", 2005, 1538010709],
+["Demon Hunter", "One Step Behind", "Christian metal", 2017, 1538051425],
+["Demon Hunter", "Ouroboros", "Christian metal", 2025, 1830297155],
+["Demon Hunter", "Overwhelming Closure", "Christian metal", 2025, 1830297157],
+["Demon Hunter", "PRAISE THE VOID", "Christian metal", 2022, 1630473558],
+["Demon Hunter", "Reflected", "Christian metal", 2025, 1830297159],
+["Demon Hunter", "Relentless Intolerance", "Christian metal", 2005, 1538021334],
+["Demon Hunter", "REVOLUTIONS", "Christian metal", 2022, 1630473559],
+["Demon Hunter", "SILENCE THE WORLD", "Christian metal", 2022, 1630503203],
+["Demon Hunter", "Some Of Us", "Christian metal", 2023, 1706447714],
+["Demon Hunter", "Someone to Hate", "Christian metal", 2012, 1538015743],
+["Demon Hunter", "Sorrow Light The Way", "Christian metal", 2025, 1830297150],
+["Demon Hunter", "Storm the Gates of Hell", "Christian metal", 2007, 1538013380],
+["Demon Hunter", "The Last One Alive", "Christian metal", 2014, 1538018171],
+["Demon Hunter", "The Pain In Me Is Gone", "Christian metal", 2025, 1830433380],
+["Demon Hunter", "The Tide Began to Rise", "Christian metal", 2005, 1538011555],
+["Demon Hunter", "There Was A Light Here", "Christian metal", 2025, 1835074090],
+["Demon Hunter", "This I Know", "Christian metal", 2012, 1538016276],
+["Demon Hunter", "Tomorrow Never Comes", "Christian metal", 2012, 1538015698],
+["Demon Hunter", "Trying Times", "Christian metal", 2017, 1538051212],
+["Demon Hunter", "Unbound", "Christian metal", 2019, 1443972168],
+["Demon Hunter", "Undying", "Christian metal", 2005, 1538010948],
+["Demon Hunter", "We Don't Care", "Christian metal", 2012, 1538016289],
+["Demon Hunter", "What I'm Not", "Christian metal", 2014, 1538018168],
+["Demon Hunter", "When the Devil Come", "Christian metal", 2019, 1443972648],
+["Demon Hunter", "Worlds Apart", "Christian metal", 2024, 1730635770],
+["The Devil Wears Prada", "As Kids", "Christian metalcore", 2019, 1477281326],
+["The Devil Wears Prada", "Ignorance", "Christian metalcore", 2023, 1672701563],
+["The Devil Wears Prada", "Numb", "Christian metalcore", 2019, 1477280905],
+["The Devil Wears Prada", "Please Say No", "Christian metalcore", 2019, 1477280899],
+["The Devil Wears Prada", "Spiderhead", "Christian metalcore", 2019, 1477281328],
+["The Devil Wears Prada", "Switchblade", "Christian metalcore", 2019, 1477280882],
+["The Devil Wears Prada", "The Thread", "Christian metalcore", 2019, 1477280900],
+["The Devil Wears Prada", "Trapped", "Christian metalcore", 2022, 1672701304],
+["The Devil Wears Prada", "Wave of Youth", "Christian metalcore", 2019, 1477280892],
+["Fit For A King", "Ancient Waters", "Christian metalcore", 2013, 1538011925],
+["Fit For A King", "Blood Pact", "Christian metalcore", 2026, 6815683652],
+["Fit For A King", "Break Away", "Christian metalcore", 2014, 1538014073],
+["Fit For A King", "Deathgrip", "Christian metalcore", 2016, 1538049483],
+["Fit For A King", "End (The Other Side)", "Christian metalcore", 2022, 1634895989],
+["Fit For A King", "Extinction", "Christian metalcore", 2025, 1813279777],
+["Fit For A King", "Falling Through the Sky", "Christian metalcore", 2022, 1634895992],
+["Fit For A King", "Hollow King (Sound of the End)", "Christian metalcore", 2013, 1538013032],
+["Fit For A King", "Identity", "Christian metalcore", 2013, 1538014003],
+["Fit For A King", "Kill the Pain", "Christian metalcore", 2014, 1538013564],
+["Fit For A King", "Lonely God", "Christian metalcore", 2025, 6815682964],
+["Fit For A King", "Monolith", "Christian metalcore", 2025, 6815682958],
+["Fit For A King", "Shattered Glass", "Christian metalcore", 2018, 1688261815],
+["Fit For A King", "Shelter", "Christian metalcore", 2025, 6815682948],
+["Fit For A King", "Sink Below", "Christian metalcore", 2022, 1634896097],
+["Fit For A King", "Slave to Nothing", "Christian metalcore", 2014, 1538014056],
+["Fit For A King", "The Face of Hate", "Christian metalcore", 2020, 1688267828],
+["Fit For A King", "The Hell We Create", "Christian metalcore", 2022, 1634895988],
+["Fit For A King", "The Price of Agony", "Christian metalcore", 2018, 1688261616],
+["Fit For A King", "The Resistance", "Christian metalcore", 2013, 1538013997],
+["Fit For A King", "The Temple", "Christian metalcore", 2025, 6815682623],
+["Fit For A King", "Tower of Pain", "Christian metalcore", 2018, 1688261816],
+["Fit For A King", "Warpath", "Christian metalcore", 2013, 1538013030],
+["Fit For A King", "Witness The End", "Christian metalcore", 2025, 6815683374],
+["Focal Point", "Suffering Of The Masses", "Christian hardcore", 1995, 724076166],
+["Forevermore", "Charlatan", "Christian metalcore", 2010, 374053371],
+["Heal The Hurt", "Afraid Of Silence", "Christian metalcore", 2026, 6815283573],
+["Heal The Hurt", "Alone", "Christian metalcore", 2024, 1756129979],
+["Heal The Hurt", "Behold The North Star", "Christian metalcore", 2026, 6830878447],
+["Heal The Hurt", "Forgiving The Sickness", "Christian metalcore", 2024, 1756129409],
+["Heal The Hurt", "RUIN", "Christian metalcore", 2024, 1756154178],
+["Heal The Hurt", "S.O.S. (Suffocating On Sorrow)", "Christian metalcore", 2024, 1756129407],
+["Heal The Hurt", "Thieves In The Night", "Christian metalcore", 2024, 1756129411],
+["Heal The Hurt", "Where Our Hearts Divide", "Christian metalcore", 2024, 1756129418],
+["Heal The Hurt", "Withering", "Christian metalcore", 2024, 1756129424],
+["Hell's Enemy", "Fueled by the Holy Spirit", "Christian metal", 2024, 1753282057],
+["Hell's Enemy", "Psalm 23", "Christian metal", 2024, 1743403550],
+["Hell's Enemy", "Spiritual Warfare", "Christian metal", 2024, 1753282067],
+["HolyName", "Stained Glass", "Christian metal", 2024, 1846119275],
+["Impending Doom", "CHRIST IS KING", "Christian deathcore", 2025, 1784124204],
+["Invictus", "Christ is King", "Christian metal", 2025, 1856983119],
+["Magdalene Rose", "Shark Spray", "Christian metal", 2023, 1830363895],
+["Meadows", "Fury For The Taking", "Christian metal", 2024, 1726078345],
+["Of Malice", "Spineless", "Christian metal", 2026, 6839350239],
+["Oh, Sleeper", "A Banquet For Traitors", "Christian metalcore", 2009, 714757730],
+["Oh, Sleeper", "Breathing Blood", "Christian metalcore", 2009, 714757697],
+["Oh, Sleeper", "Chewing The Stitch", "Christian metalcore", 2011, 714957241],
+["Oh, Sleeper", "Children Of Fire", "Christian metalcore", 2011, 714957243],
+["Oh, Sleeper", "Claws Of A God", "Christian metalcore", 2011, 714957238],
+["Oh, Sleeper", "Commissioned By Kings", "Christian metalcore", 2009, 714757734],
+["Oh, Sleeper", "Dealers Of Fame", "Christian metalcore", 2011, 714957222],
+["Oh, Sleeper", "Endseekers", "Christian metalcore", 2011, 714957204],
+["Oh, Sleeper", "Hush Yael", "Christian metalcore", 2011, 714957219],
+["Oh, Sleeper", "In All Honesty", "Christian metalcore", 2009, 714757663],
+["Oh, Sleeper", "In The Wake Of Pigs", "Christian metalcore", 2011, 714957237],
+["Oh, Sleeper", "Let It Wave", "Christian metalcore", 2019, 1462445665],
+["Oh, Sleeper", "Means To Believe", "Christian metalcore", 2011, 714957236],
+["Oh, Sleeper", "Reveries Of Flight", "Christian metalcore", 2009, 714757709],
+["Oh, Sleeper", "Shed Your Soul", "Christian metalcore", 2011, 714957205],
+["Oh, Sleeper", "Son Of The Morning", "Christian metalcore", 2009, 714757648],
+["Oh, Sleeper", "The Finisher", "Christian metalcore", 2009, 714757744],
+["Oh, Sleeper", "The Fire Dawn", "Christian metalcore", 2009, 714757721],
+["Oh, Sleeper", "The Marriage Of Steel And Skin", "Christian metalcore", 2011, 714957206],
+["Oh, Sleeper", "The New Breed", "Christian metalcore", 2009, 714757654],
+["Oh, Sleeper", "The Summit", "Christian metalcore", 2019, 1462446155],
+["Oh, Sleeper", "World Without A Sun", "Christian metalcore", 2009, 714757715],
+["Oh, Sleeper", "Frontline Livin'", "Christian metalcore", 2026, 6835485152],
+["Phinehas", "Defining Moments", "Christian metalcore", 2021, 1571799741],
+["Phinehas", "Eternally Apart", "Christian metalcore", 2021, 1571799548],
+["Phinehas", "Holy Coward", "Christian metalcore", 2021, 1571799742],
+["Phinehas", "The Fire Itself", "Christian metalcore", 2021, 1571799553],
+["Phinehas", "The Storm in Me", "Christian metalcore", 2021, 1571799861],
+["Phinehas", "Thorns", "Christian metalcore", 2021, 1571799560],
+["Phinehas", "War You Know", "Christian metalcore", 2021, 1571799734],
+["Pipe Bomb", "Under God's Heel", "Christian metal", 2026, 1868265039],
+["Red", "Already Over, Pt. 2", "Christian alt-metal", 2006, 373430111],
+["Red", "Cauterize", "Christian alt-metal", 2020, 1799994922],
+["Red", "The Evening Hate", "Christian alt-metal", 2019, 1799994926],
+["Red", "The Victim", "Christian alt-metal", 2020, 1799994928],
+["Red", "Wasting Time", "Christian alt-metal", 2006, 373429849],
+["REFORMED", "Forth To War", "Christian metal", 2025, 1803704569],
+["Sleeping Giant", "Christus Victor", "Christian hardcore", 2014, 1056427309],
+["Sleeping Giant", "Clutches", "Christian hardcore", 2014, 1056426989],
+["Sleeping Giant", "Dead Men Walking", "Christian hardcore", 2011, 1045614380],
+["Sleeping Giant", "Enthroned", "Christian hardcore", 2011, 1045614391],
+["Sleeping Giant", "Eyes Wide Open", "Christian hardcore", 2011, 1045614381],
+["Sleeping Giant", "Gang Signs", "Christian hardcore", 2009, 437537050],
+["Sleeping Giant", "ICXC", "Christian hardcore", 2011, 1045614384],
+["Sleeping Giant", "No Love", "Christian hardcore", 2018, 1326345278],
+["Sleeping Giant", "No One Leaves This Room Sick", "Christian hardcore", 2009, 437537054],
+["Sleeping Giant", "Overthrow", "Christian hardcore", 2014, 1056426996],
+["Sleeping Giant", "Son of God, Son of Man", "Christian hardcore", 2014, 1056427307],
+["Sleeping Giant", "Sons Of Thunder", "Christian hardcore", 2009, 437537062],
+["Sleeping Giant", "The Cross Is Suicide", "Christian hardcore", 2011, 1045614383],
+["Sleeping Giant", "Throne Room Militance", "Christian hardcore", 2011, 1045614378],
+["Sleeping Giant", "Tithemi", "Christian hardcore", 2011, 1045614385],
+["Sleeping Giant", "Tongues of Fire", "Christian hardcore", 2011, 1045614386],
+["Small Voice", "No King But Christ", "Christian metal", 2026, 6791281088],
+["Switchfoot", "Meant to Live", "Christian rock", 2003, 1788997568],
+["Switchfoot", "Twenty-Four", "Christian rock", 2023, 1703636416],
+["Thousand Foot Krutch", "Forward Motion", "Christian rock / nu metal", 2009, 1578927682],
+["Thousand Foot Krutch", "Look Away", "Christian rock / nu metal", 2009, 1578927691],
+["Thousand Foot Krutch", "Watching Over Me", "Christian rock / nu metal", 2009, 1578928436],
+["Unbroken Reign", "Brood of Vipers", "Christian metal", 2024, 1775560660],
+["Unbroken Reign", "DECEITFUL TONGUES", "Christian metal", 2025, 1813303685],
+["War Of Ages", "All Consuming Fire", "Christian metalcore", 2008, 360487435],
+["War Of Ages", "Apocalypsis", "Christian metalcore", 2023, 1696838232],
+["War Of Ages", "Armageddon", "Christian metalcore", 2023, 1696838570],
+["War Of Ages", "Battle On", "Christian metalcore", 2007, 360468874],
+["War Of Ages", "Blood of the Earth", "Christian metalcore", 2019, 1462864239],
+["War Of Ages", "Brothers In Arms", "Christian metalcore", 2007, 360468723],
+["War Of Ages", "Buried Alive", "Christian metalcore", 2017, 1293160549],
+["War Of Ages", "Chaos Theory", "Christian metalcore", 2014, 892616034],
+["War Of Ages", "Collapse", "Christian metalcore", 2010, 365440115],
+["War Of Ages", "Creator", "Christian metalcore", 2017, 1293160501],
+["War Of Ages", "Death", "Christian metalcore", 2023, 1696838577],
+["War Of Ages", "Desire", "Christian metalcore", 2010, 365440158],
+["War Of Ages", "Dominus", "Christian metalcore", 2023, 1696838211],
+["War Of Ages", "Doomsday", "Christian metalcore", 2014, 892615988],
+["War Of Ages", "Envy", "Christian metalcore", 2019, 1462864385],
+["War Of Ages", "Eternal", "Christian metalcore", 2010, 365440294],
+["War Of Ages", "Failure", "Christian metalcore", 2010, 365440194],
+["War Of Ages", "Fallen Idol", "Christian metalcore", 2012, 512476971],
+["War Of Ages", "False Prophet", "Christian metalcore", 2007, 360468820],
+["War Of Ages", "Famine", "Christian metalcore", 2023, 1696838075],
+["War Of Ages", "Final Act", "Christian metalcore", 2012, 512476985],
+["War Of Ages", "From Ashes", "Christian metalcore", 2014, 1415189892],
+["War Of Ages", "Fullness", "Christian metalcore", 2017, 1293160542],
+["War Of Ages", "Greed", "Christian metalcore", 2019, 1462864381],
+["War Of Ages", "Hollow Point", "Christian metalcore", 2017, 1293160553],
+["War Of Ages", "Horror", "Christian metalcore", 2023, 1696838593],
+["War Of Ages", "Immortal", "Christian metalcore", 2012, 512476847],
+["War Of Ages", "Indecision", "Christian metalcore", 2010, 365440474],
+["War Of Ages", "Jezebel", "Christian metalcore", 2019, 1462864390],
+["War Of Ages", "Lack of Clarity", "Christian metalcore", 2010, 365440543],
+["War Of Ages", "Laodicea", "Christian metalcore", 2023, 1696838581],
+["War Of Ages", "Lionheart", "Christian metalcore", 2014, 892616053],
+["War Of Ages", "Lost in Apathy", "Christian metalcore", 2014, 892615979],
+["War Of Ages", "Miles Apart", "Christian metalcore", 2019, 1462864242],
+["War Of Ages", "Mind Control", "Christian metalcore", 2017, 1293160723],
+["War Of Ages", "Misery", "Christian metalcore", 2023, 1696838873],
+["War Of Ages", "My Resting Place", "Christian metalcore", 2010, 365440209],
+["War Of Ages", "No Altars", "Christian metalcore", 2021, 1576811847],
+["War Of Ages", "On Broken Wings", "Christian metalcore", 2014, 892616139],
+["War Of Ages", "Only the Strong Survive", "Christian metalcore", 2007, 360468822],
+["War Of Ages", "Prevail", "Christian metalcore", 2025, 1801754185],
+["War Of Ages", "Psalms", "Christian metalcore", 2012, 512476984],
+["War Of Ages", "Redeemer", "Christian metalcore", 2012, 512476969],
+["War Of Ages", "Repentance", "Christian metalcore", 2017, 1293160554],
+["War Of Ages", "Salvation", "Christian metalcore", 2008, 360487460],
+["War Of Ages", "Silent Night", "Christian metalcore", 2012, 512476974],
+["War Of Ages", "Sleep Of Prisoners", "Christian metalcore", 2008, 360487469],
+["War Of Ages", "Song of Solomon", "Christian metalcore", 2012, 512476982],
+["War Of Ages", "Stand Your Ground", "Christian metalcore", 2007, 360468633],
+["War Of Ages", "Still Small Voice", "Christian metalcore", 2014, 892616164],
+["War Of Ages", "Sulphur and Salt", "Christian metalcore", 2019, 1462864378],
+["War Of Ages", "The Deception Of Strongholds", "Christian metalcore", 2008, 360487608],
+["War Of Ages", "The Watchers", "Christian metalcore", 2019, 1462864093],
+["War Of Ages", "Through The Flames", "Christian metalcore", 2008, 360487451],
+["War Of Ages", "Unite", "Christian metalcore", 2012, 512476988],
+["War Of Ages", "Victorum", "Christian metalcore", 2023, 1696838213],
+["War Of Ages", "Void", "Christian metalcore", 2019, 1462864233],
+["War Of Ages", "War", "Christian metalcore", 2023, 1696838219],
+["War Of Ages", "Warrior", "Christian metalcore", 2017, 1293160725],
+["War Of Ages", "When Faith Turns To Ashes", "Christian metalcore", 2008, 360487440],
+["War Of Ages", "With Honor", "Christian metalcore", 2012, 512476983],
+["War Of Ages", "Wrath", "Christian metalcore", 2019, 1462864388],
+["Wolves At The Gate", "(The Wasteland) PAIN", "Christian metalcore", 2025, 1794799499],
+["Wolves At The Gate", "DEATH CLOCK", "Christian metalcore", 2025, 1794800156],
+["Wolves At The Gate", "LAW OF THE (Waste) LAND", "Christian metalcore", 2025, 1794799798],
+["Wolves At The Gate", "Man Of Sorrows", "Christian metalcore", 2012, 784036118],
+["Wolves At The Gate", "PARASITE", "Christian metalcore", 2025, 1794799509],
+["Wolves At The Gate", "SMOKE (False Devils)", "Christian metalcore", 2025, 1794799806],
+["Wolves At The Gate", "SYNTHETIC SUN", "Christian metalcore", 2025, 1794799514],
+["Wolves At The Gate", "The Father's Bargain", "Christian metalcore", 2014, 1538015326],
+["Wolves At The Gate", "UNREST", "Christian metalcore", 2025, 1794800571],
+["Wolves At The Gate", "Weight of Glory", "Christian metalcore", 2022, 1744407011],
+["Wolves At The Gate", "withering", "Christian metalcore", 2025, 1794799815],
+["World Gone Cold", "Apology", "Christian rock", 2023, 1666367865],
+["The Wounds That Speak", "Buried to Breathing", "Christian metal", 2025, 1817921478],
+["The Wounds That Speak", "My Shield, My Glory", "Christian metal", 2025, 1817921481],
+["The Wounds That Speak", "With Him We Walk", "Christian metal", 2025, 1817921480]
+];
+// bands in SONGS whose songs also come up under Christian
+const CHRISTIAN_BANDS=["August Burns Red","Demon Hunter","The Devil Wears Prada","Fit For A King","Flyleaf","P.O.D.","Red","Skillet","Thousand Foot Krutch","Wolves At The Gate"];
 const STEPS=[1,2,4,7,11,16],MAX=16,NB=64,KEY='riffdle-v1';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1258,12 +1614,34 @@ const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
 const label=o=>o.a+' — '+o.t;
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const ORDER=(()=>{const r=rng(666),o=SONGS.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o})();
-const LIB=SONGS.map((s,i)=>({a:s[0],t:s[1],g:s[2],y:s[3],k:s[4],i}));
+// the genre buttons, and the SONGS genres each one covers. Every genre in SONGS must be under a button.
+const GENRES=[
+['Metalcore',['metalcore','metalcore / pop punk','deathcore','Christian metal']],
+['Nu metal',['nu metal','Christian rock / nu metal']],
+['Alt metal',['alternative metal','gothic alt-metal','grunge / alt-metal','Christian alt-metal']],
+['Thrash & groove',['thrash','groove metal']],
+['Heavy metal',['classic heavy metal','heavy metal','glam metal','power metal','symphonic metal']],
+['Prog metal',['progressive metal']],
+['Industrial',['industrial metal']],
+['Hard rock',['hard rock','Christian rock']],
+['Classic rock',['classic rock']],
+['Post-grunge',['post-grunge']],
+['Grunge',['grunge','grunge / alt-metal']],
+['Alt rock',['alternative rock']],
+['Punk & emo',['pop punk','punk rock','emo','metalcore / pop punk']],
+['Post-hardcore',['post-hardcore']],
+['Christian',[]]
+];
+const CHR='Christian',inGenre=(o,n)=>n===CHR?o.c:!o.x&&GENRES.find(g=>g[0]===n)[1].includes(o.g);
+// x marks a CHRISTIAN song: it plays only when Christian is picked, never in the daily, and isn't in the main total.
+// c marks every Christian song, including the ones in SONGS by a band in CHRISTIAN_BANDS.
+const LIB=[...SONGS,...CHRISTIAN].map((s,i)=>({a:s[0],t:s[1],g:s[2],y:s[3],k:s[4],i,x:i>=SONGS.length,c:i>=SONGS.length||CHRISTIAN_BANDS.includes(s[0])}));
 const ERAS=[['80s & earlier',0,1989],['90s',1990,1999],['2000s',2000,2009],['2010s',2010,2019],['2020s',2020,9999]];
 const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(2026,11,19))/864e5)};
 
-let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false,eras:[]};
+let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false,eras:[],genres:[]};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)store=Object.assign(store,x)}catch(e){}
+store.genres=store.genres.filter(n=>GENRES.some(g=>g[0]===n));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 // saved daily games store a song's position; shift those saved before songs were removed.
 // CUT: 89 songs (1,079 to 990). CUT2: 323 songs with 5M streams or fewer (990 to 667).
@@ -1282,9 +1660,13 @@ if(store.lib!==6){if(store.lib!==5){if(store.lib!==4){if(store.lib!==3){if(store
 const S={mode:'daily',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0,recent:[]};
 const au=$('au');
 const pool=()=>S.src==='files'?S.files:LIB;
-// Unlimited songs in the chosen eras; no era chosen means all of them
+// songs offered in the search box: the Christian extras only while they can come up
+const guessable=()=>S.src==='files'?S.files:LIB.filter(o=>!o.x||(S.mode==='free'&&(store.genres.includes(CHR)||(ans()||{}).x)));
+// Unlimited songs in the chosen genres and eras; none chosen means all of them, without the Christian extras
+const inGenres=o=>store.genres.length?store.genres.some(n=>inGenre(o,n)):!o.x;
 const inEra=o=>!store.eras.length||store.eras.some(e=>o.y>=ERAS[e][1]&&o.y<=ERAS[e][2]);
-const eraPool=()=>LIB.filter(inEra);
+const fits=o=>inGenres(o)&&inEra(o);
+const freePool=()=>LIB.filter(fits);
 const ans=()=>pool()[S.idx]||(S.idx===-1?GONE:undefined);
 const msg=t=>{$('msg').textContent=t||''};
 
@@ -1326,6 +1708,7 @@ async function findTrack(o){
 }
 async function loadWeb(candidates){
   const tok=++S.token;
+  if(!candidates.length){msg('No songs match that genre and era. Pick another.');return false}
   $('play').disabled=true;msg('Tuning up…');
   for(const idx of candidates){
     let tr;
@@ -1335,34 +1718,48 @@ async function loadWeb(candidates){
   }
   msg('Couldn\'t find a playable clip. Try Unlimited.');return false;
 }
-function blocked(){S.src='blocked';renderEras();$('fallback').hidden=false;$('play').disabled=true;msg('');$('sub').textContent='Load some songs to start playing.'}
+function blocked(){S.src='blocked';renderPicks();$('fallback').hidden=false;$('play').disabled=true;msg('');$('sub').textContent='Load some songs to start playing.'}
 
 // rounds
 function dailyCandidates(){const d=dayNum(),n=ORDER.length;return Array.from({length:6},(_,k)=>ORDER[((d+k)%n+n)%n])}
-// random songs from the chosen eras, leaving out the latest ones played so a small era doesn't repeat
+// random songs from the chosen genres and eras, leaving out the latest ones played so a small pick doesn't repeat
 function freeCandidates(){
-  const all=eraPool(),old=S.recent.slice(-Math.floor(all.length/2)),c=all.map(o=>o.i).filter(i=>!old.includes(i)),out=[];
+  const all=freePool(),ids=new Set(all.map(o=>o.i)),old=S.recent.filter(i=>ids.has(i)).slice(-Math.floor(all.length/2)),c=all.map(o=>o.i).filter(i=>!old.includes(i)),out=[];
   while(out.length<5&&c.length)out.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);
   return out;
 }
-function renderEras(){
-  $('eras').hidden=!(S.src==='web'&&S.mode==='free');
+function renderPicks(){
+  const off=!(S.src==='web'&&S.mode==='free');
+  $('picks').hidden=off;
+  [...$('genreBtns').children].forEach((b,i)=>b.setAttribute('aria-pressed',i?store.genres.includes(GENRES[i-1][0]):!store.genres.length));
   [...$('eraBtns').children].forEach((b,i)=>b.setAttribute('aria-pressed',i?store.eras.includes(i-1):!store.eras.length));
-  if(!$('eras').hidden)$('sub').innerHTML=`Unlimited · <b>${eraPool().length}</b> songs ${store.eras.length?'from the '+store.eras.map(e=>esc(ERAS[e][0])).join(', '):'in the pit'}.`;
+  if(off)return;
+  const n=freePool().length,from=[store.genres.join(', '),store.eras.map(e=>ERAS[e][0]).join(', ')].filter(Boolean).join(' · ');
+  $('picked').textContent=': '+(from||'All');
+  $('sub').innerHTML=`Unlimited · <b>${n}</b> ${n===1?'song':'songs'} ${from?'from '+esc(from):'in the pit'}.`;
 }
-$('eraBtns').innerHTML=['All',...ERAS.map(e=>e[0])].map(t=>`<button type="button">${esc(t)}</button>`).join('');
+const btns=names=>['All',...names].map(t=>`<button type="button">${esc(t)}</button>`).join('');
+$('genreBtns').innerHTML=btns(GENRES.map(g=>g[0]));
+$('eraBtns').innerHTML=btns(ERAS.map(e=>e[0]));
+// keep a finished result, or a song that still fits; otherwise deal a new one
+function picked(){save();renderPicks();if(!S.track||(!S.done&&!fits(ans())))newRound()}
+const pressed=(id,e)=>[...$(id).children].indexOf(e.target.closest('button'))-1;
+const toggle=(on,v)=>on.includes(v)?on.filter(x=>x!==v):[...on,v];
+$('genreBtns').addEventListener('click',e=>{
+  const i=pressed('genreBtns',e);if(i<-1)return;
+  const on=i<0?[]:toggle(store.genres,GENRES[i][0]);
+  store.genres=GENRES.map(g=>g[0]).filter(n=>on.includes(n));
+  picked();
+});
 $('eraBtns').addEventListener('click',e=>{
-  const i=[...$('eraBtns').children].indexOf(e.target.closest('button'))-1;if(i<-1)return;
-  const on=store.eras;
-  store.eras=i<0?[]:on.includes(i)?on.filter(x=>x!==i):[...on,i].sort();
+  const i=pressed('eraBtns',e);if(i<-1)return;
+  store.eras=i<0?[]:toggle(store.eras,i).sort();
   if(store.eras.length===ERAS.length)store.eras=[];
-  save();renderEras();
-  // keep a finished result, or a song that still fits; otherwise deal a new one
-  if(!S.track||(!S.done&&!inEra(ans())))newRound();
+  picked();
 });
 async function newRound(restore){
   stop();S.guesses=[];S.done=false;S.won=false;S.track=null;S.chosen=null;au.removeAttribute('src');
-  $('result').hidden=true;$('shareTxt').hidden=true;$('q').value='';hideSug();renderEras();
+  $('result').hidden=true;$('shareTxt').hidden=true;$('q').value='';hideSug();renderPicks();
   if(S.src==='files'){
     if(!S.files.length)return;
     if(restore&&S.files[restore.idx]){S.idx=restore.idx;S.guesses=restore.guesses||[]}else{let k;do{k=Math.floor(Math.random()*S.files.length)}while(S.files.length>1&&k===S.idx);S.idx=k}
@@ -1458,7 +1855,7 @@ function hideSug(){$('sug').hidden=true;$('q').setAttribute('aria-expanded','fal
 function suggest(){
   const v=norm($('q').value);if(!v){hideSug();return}
   const w=v.split(' ');
-  S.cur=pool().filter(o=>{const h=norm(o.a+' '+o.t);return w.every(x=>h.includes(x))}).slice(0,8);
+  S.cur=guessable().filter(o=>{const h=norm(o.a+' '+o.t);return w.every(x=>h.includes(x))}).slice(0,8);
   S.act=-1;
   if(!S.cur.length){hideSug();return}
   $('sug').innerHTML=S.cur.map((o,i)=>`<li role="option" id="s${i}" data-i="${i}" aria-selected="false"><b>${esc(o.t)}</b> — ${esc(o.a)}</li>`).join('');
@@ -1479,8 +1876,8 @@ $('q').addEventListener('blur',()=>setTimeout(hideSug,150));
 $('form').addEventListener('submit',e=>{
   e.preventDefault();if(S.done||!S.track)return;
   const v=norm($('q').value);
-  let o=S.chosen&&label(S.chosen)===$('q').value?S.chosen:pool().find(x=>norm(label(x))===v);
-  if(!o&&v){const w=v.split(' '),m=pool().filter(x=>{const h=norm(x.a+' '+x.t);return w.every(y=>h.includes(y))});if(m.length===1)o=m[0]}
+  let o=S.chosen&&label(S.chosen)===$('q').value?S.chosen:guessable().find(x=>norm(label(x))===v);
+  if(!o&&v){const w=v.split(' '),m=guessable().filter(x=>{const h=norm(x.a+' '+x.t);return w.every(y=>h.includes(y))});if(m.length===1)o=m[0]}
   if(!o){msg('Pick a song from the list.');$('form').classList.remove('shake');void $('form').offsetWidth;$('form').classList.add('shake');return}
   if(S.guesses.some(g=>g.x===label(o))){msg('Already tried that one.');return}
   msg('');guess(o);
@@ -1517,7 +1914,7 @@ const HELP=`<h2>How to play</h2>
 <ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
 <li>Six tries. An orange <b>~</b> means right band, wrong song.</li>
 <li>After three misses you get a subgenre hint.</li>
-<li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick which eras the songs come from.</li></ul>
+<li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Christian has extra songs that only play when you pick it.</li></ul>
 <p style="color:var(--dim);font-size:14px">Clips are 30-second previews from Apple Music.</p>`;
 $('bHelp').addEventListener('click',()=>modal(HELP));
 $('bStats').addEventListener('click',()=>{
