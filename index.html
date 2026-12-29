@@ -40,6 +40,8 @@ a{color:var(--blue)}
 #levels b{font:400 25px/1.2 Anton,Impact,sans-serif}
 #levels span{font-size:19px}
 #levels small{flex-basis:100%;font-size:16px;font-weight:500;color:#cfc8c0}
+#levels:has(+#picks[hidden]){margin-bottom:18px}
+#levels button.done small{display:block;font-weight:700}
 #levels button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
 #levels button[aria-pressed=true] small{color:var(--ink)}
 
@@ -2292,7 +2294,7 @@ const CHRISTIAN=[
 ];
 // bands in SONGS whose songs also come up under Christian
 const CHRISTIAN_BANDS=["August Burns Red","Demon Hunter","The Devil Wears Prada","Fit For A King","Flyleaf","P.O.D.","Red","Skillet","Thousand Foot Krutch","Wolves At The Gate"];
-// Unlimited's modes. The daily and the player's own files always use Medium.
+// The modes, in the daily and in Unlimited. The player's own files always use Medium.
 // steps: seconds heard on each guess, so also how many guesses there are.
 const LEVELS={
 easy:{name:'Easy',nick:'Radio Rock',about:'The biggest hits, 6 guesses',steps:[3,6,10,15,22,30]},
@@ -2306,11 +2308,23 @@ const norm=s=>String(s).toLowerCase().replace(/æ/g,'ae').normalize('NFD').repla
 const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
 const label=o=>o.a+' — '+o.t;
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// the daily order: the first 1,066 songs shuffled, then each later batch mixed in from its own start day on, so days already played keep their song.
+// the Medium daily's order: the first 1,066 songs shuffled, then each later batch mixed in from its own start day on, so days already played keep their song.
 // ADDED: [position in SONGS where the batch starts, first dayNum its songs can come up]. New songs go at the end of SONGS with a row here;
 // make the start day at least 6 past the day it goes live, since the daily also looks at the next 5 songs when a clip is missing.
 const ADDED=[[1066,20]];
-const ORDER=(()=>{const r=rng(666),o=SONGS.slice(0,ADDED[0][0]).map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}ADDED.forEach(([at,day],b)=>{const q=rng(at);for(let i=at;i<(ADDED[b+1]?ADDED[b+1][0]:SONGS.length);i++)o.splice(day+Math.floor(q()*(o.length-day+1)),0,i)});return o})();
+// seed: which shuffle. keep: which songs take part.
+function dailyOrder(seed,keep){
+  const from=(a,b)=>SONGS.slice(a,b).map((_,i)=>a+i).filter(i=>keep(SONGS[i][5]));
+  const r=rng(seed),o=from(0,ADDED[0][0]);
+  for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+  ADDED.forEach(([at,day],b)=>{const q=rng(at);for(const i of from(at,ADDED[b+1]?ADDED[b+1][0]:SONGS.length))o.splice(day+Math.floor(q()*(o.length-day+1)),0,i)});
+  return o;
+}
+// one daily song for each mode. Medium is the first daily and uses every song; Easy and Hard use songs above or below a fixed number of streams (in millions).
+// Fixed, so new songs don't move the others: don't change these limits, the seeds or a song's streams, or the Easy and Hard dailies change.
+// The seeds keep Easy and Hard at least two days away from the same song on Medium through 2028.
+// Easy runs out of songs first, in September 2027 (about 280 days); from then on, adding songs moves its order.
+const ORDERS={easy:dailyOrder(1011,v=>v>=371),medium:dailyOrder(666,()=>true),hard:dailyOrder(5000,v=>v<=128)};
 // the genre buttons, and the SONGS genres each one covers. Every genre in SONGS and EXTRA must be under a button.
 const GENRES=[
 ['Divorced dad rock',[]],
@@ -2357,10 +2371,12 @@ const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear()
 // the number players see: Dec 28, 2026 is #1. dayNum stays as it was, since it picks the song and keys saved games and streaks.
 const dailyNo=()=>dayNum()-8;
 
-let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false,eras:[],genres:[],level:'medium',free:{}};
+let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false,eras:[],genres:[],level:'medium',free:{},daily:{}};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)store=Object.assign(store,x)}catch(e){}
 store.genres=store.genres.filter(n=>GENRES.some(g=>g[0]===n));
 if(!LEVELS[store.level])store.level='medium';
+// saved daily games and stats. Medium's are the original ones, from before there were modes.
+const daily=l=>l==='medium'?store:store.daily[l]||(store.daily[l]={stats:{played:0,wins:0,streak:0,max:0,dist:Array(LEVELS[l].steps.length+1).fill(0),last:-99},days:{}});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 // saved daily games store a song's position; shift those saved before songs were removed.
 // CUT: 89 songs (1,079 to 990). CUT2: 323 songs with 5M streams or fewer (990 to 667).
@@ -2375,15 +2391,17 @@ const CUT5=[13,14,17,19,21,22,23,24,26,27,28,30,41,44,47,48,49,74,76,79,125,131,
 const CUT6=[916];
 // the daily song for Dec 22, 2026 was in CUT2; a finished game with a removed song gets position -1 and shows this
 const GONE={a:'Wolves At The Gate',t:'(The Wasteland) PAIN',g:'metalcore'};
-function dropSongs(cut){for(const d in store.days){const r=store.days[d];if(!cut.includes(r.idx))r.idx-=cut.filter(c=>c<r.idx).length;else if(r.counted)r.idx=-1;else delete store.days[d]}}
+function dropSongs(cut){for(const {days} of [store,...Object.values(store.daily)])for(const d in days){const r=days[d];if(!cut.includes(r.idx))r.idx-=cut.filter(c=>c<r.idx).length;else if(r.counted)r.idx=-1;else delete days[d]}}
 if(store.lib!==7){if(store.lib!==6){if(store.lib!==5){if(store.lib!==4){if(store.lib!==3){if(store.lib!==2)dropSongs(CUT);dropSongs(CUT2)}dropSongs(CUT3)}dropSongs(CUT4)}dropSongs(CUT5)}dropSongs(CUT6);store.lib=7;save()}
 // EXTRA was briefly part of the daily on Dec 25, 2026; let an unplayed daily from then pick again from SONGS
 for(const d in store.days){const r=store.days[d];if(r.idx>=SONGS.length&&!r.done&&!r.guesses.length)delete store.days[d]}
 
-const S={mode:'daily',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0,recent:[]};
+// daily: the daily's mode. Every visit starts on Medium, the main daily; Unlimited remembers its own in store.level.
+const S={mode:'daily',daily:'medium',src:'web',idx:0,guesses:[],done:false,won:false,track:null,files:[],cur:[],act:-1,chosen:null,token:0,recent:[]};
 const au=$('au');
 const inFree=()=>S.src==='web'&&S.mode==='free';
-const level=()=>LEVELS[inFree()?store.level:'medium'];
+const lv=()=>S.src!=='web'?'medium':S.mode==='free'?store.level:S.daily;
+const level=()=>LEVELS[lv()];
 const steps=()=>level().steps;
 const pool=()=>S.src==='files'?S.files:LIB;
 // songs offered in the search box: the genre-only ones just while their genre can come up
@@ -2438,9 +2456,12 @@ function freePlayed(){
   (store.eras.length?store.eras.map(e=>ERAS[e][0]):['Any']).forEach(n=>once('unlimited-era-'+slug(n),'Unlimited era: '+n));
 }
 function dailyStarted(){
-  if(S.src!=='web'||S.mode!=='daily'||store.begun===dayNum())return;
-  store.begun=dayNum();save();track('daily-started','Daily game started');
+  const D=daily(S.daily);
+  if(S.src!=='web'||S.mode!=='daily'||D.begun===dayNum())return;
+  D.begun=dayNum();save();trackDaily('started','game started');
 }
+// Medium keeps the names from before there were modes: daily-started. The others are daily-easy-started and so on.
+const trackDaily=(path,title)=>{const m=S.daily==='medium';track(`daily-${m?'':S.daily+'-'}${path}`,`Daily ${m?'':level().name+' '}${title}`)};
 
 // playback
 let raf=0,limit=0;
@@ -2487,17 +2508,27 @@ async function loadWeb(candidates){
 function blocked(){S.src='blocked';renderPicks();$('fallback').hidden=false;$('play').disabled=true;msg('');$('sub').textContent='Load some songs to start playing.'}
 
 // rounds
-function dailyCandidates(){const d=dayNum(),n=ORDER.length;return Array.from({length:6},(_,k)=>ORDER[((d+k)%n+n)%n])}
+function dailyCandidates(){const d=dayNum(),o=ORDERS[S.daily],n=o.length;return Array.from({length:6},(_,k)=>o[((d+k)%n+n)%n])}
 // random songs from the chosen genres and eras, leaving out the latest ones played so a small pick doesn't repeat
 function freeCandidates(){
   const all=freePool(),ids=new Set(all.map(o=>o.i)),old=S.recent.filter(i=>ids.has(i)).slice(-Math.floor(all.length/2)),c=all.map(o=>o.i).filter(i=>!old.includes(i)),out=[];
   while(out.length<5&&c.length)out.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);
   return out;
 }
+// in the daily, a mode already played today shows how it went
+function renderLevels(){
+  $('levels').hidden=S.src!=='web';
+  [...$('levels').children].forEach(b=>{
+    const l=b.dataset.l,o=LEVELS[l],t=S.mode==='daily'&&daily(l).days[dayNum()];
+    b.setAttribute('aria-pressed',l===lv());
+    b.querySelector('small').textContent=t&&t.done?(t.won?`Solved today in ${t.guesses.length}/${o.steps.length}`:'Missed today'):o.about;
+    b.classList.toggle('done',!!(t&&t.done));
+  });
+}
 function renderPicks(){
   const off=!(S.src==='web'&&S.mode==='free');
-  $('picks').hidden=off;$('levels').hidden=off;
-  [...$('levels').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===store.level));
+  $('picks').hidden=off;
+  renderLevels();
   [...$('genreBtns').children].forEach((b,i)=>b.setAttribute('aria-pressed',i?store.genres.includes(GENRES[i-1][0]):!store.genres.length));
   [...$('eraBtns').children].forEach((b,i)=>b.setAttribute('aria-pressed',i?store.eras.includes(i-1):!store.eras.length));
   if(off)return;
@@ -2509,8 +2540,9 @@ function renderPicks(){
 const btns=names=>['All',...names].map(t=>`<button type="button">${esc(t)}</button>`).join('');
 $('levels').innerHTML=Object.entries(LEVELS).map(([l,o])=>`<button type="button" data-l="${l}"><b>${o.name}</b><span>${o.nick}</span><small>${o.about}</small></button>`).join('');
 $('levels').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||b.dataset.l===store.level)return;
-  store.level=b.dataset.l;save();newRound();
+  const b=e.target.closest('button');if(!b||b.dataset.l===lv())return;
+  if(S.mode==='daily')S.daily=b.dataset.l;else{store.level=b.dataset.l;save()}
+  newRound();
 });
 $('genreBtns').innerHTML=btns(GENRES.map(g=>g[0]));
 $('eraBtns').innerHTML=btns(ERAS.map(e=>e[0]));
@@ -2540,11 +2572,11 @@ async function newRound(restore){
     $('sub').innerHTML=`Your library · <b>${S.files.length}</b> songs loaded`;
   }else if(S.src==='web'){
     if(S.mode==='daily'){
-      const d=dayNum(),saved=store.days[d];
-      $('sub').innerHTML=`Daily riff <b>#${dailyNo()}</b> · name the metal song from its opening seconds.`;
+      const d=dayNum(),days=daily(S.daily).days,saved=days[d];
+      $('sub').innerHTML=`${S.daily==='medium'?'Daily':level().name+' daily'} riff <b>#${dailyNo()}</b> · ${{easy:'name one of the biggest hits',medium:'name the metal song from its opening seconds',hard:'name a deep cut in three guesses'}[S.daily]}.`;
       render();
       if(saved){S.guesses=saved.guesses;S.done=saved.done;S.won=saved.won;await loadWeb([saved.idx])}
-      else if(await loadWeb(dailyCandidates())){store.days[d]={idx:S.idx,guesses:[],done:false,won:false};save()}
+      else if(await loadWeb(dailyCandidates())){days[d]={idx:S.idx,guesses:[],done:false,won:false};save()}
     }else{
       render();
       if(restore){S.guesses=restore.guesses||[];await loadWeb([restore.idx])}
@@ -2556,15 +2588,15 @@ async function newRound(restore){
 }
 
 function persist(){
-  if(S.src==='web'&&S.mode==='daily'){const d=dayNum();store.days[d]=Object.assign(store.days[d]||{},{idx:S.idx,guesses:S.guesses,done:S.done,won:S.won});save()}
+  if(S.src==='web'&&S.mode==='daily'){const d=dayNum(),days=daily(S.daily).days;days[d]=Object.assign(days[d]||{},{idx:S.idx,guesses:S.guesses,done:S.done,won:S.won});save()}
 }
 // the subgenre, or the year and the band's first letter on Easy and when the player picked a genre and already knows it
 function hintFor(a){
-  if(!inFree()||(store.level!=='easy'&&!store.genres.length))return a.g;
+  if(lv()!=='easy'&&!(inFree()&&store.genres.length))return a.g;
   return `released in ${a.y}, and the band's name starts with ${a.a.replace(/^The /,'')[0].toUpperCase()}`;
 }
 function render(){
-  const n=S.guesses.length,ST=steps(),easy=inFree()&&store.level==='easy',hard=inFree()&&store.level==='hard';
+  const n=S.guesses.length,ST=steps(),easy=lv()==='easy',hard=lv()==='hard';
   $('rows').innerHTML=Array.from({length:ST.length},(_,i)=>{
     const g=S.guesses[i],row=(c,t,s)=>`<li class="${c}"><em>${i+1}</em><span>${t}</span><small>${s}</small></li>`;
     if(!g)return row(i===n&&!S.done?'now':'','',i===n&&!S.done?`hear ${ST[i]}s`:ST[i]+'s');
@@ -2578,8 +2610,8 @@ function render(){
   $('skip').textContent=n>=ST.length-1?'Give up':`Skip (+${ST[n+1]-ST[n]}s)`;
   $('form').hidden=S.done;$('marks').style.visibility=S.done?'hidden':'';
   $('marks').innerHTML=ST.map(s=>`<span style="left:${s/maxStep()*100}%">${s}s</span>`).join('');
-  $('tapeName').textContent=S.src==='files'?'My tapes':S.mode==='daily'?'Daily riff #'+dailyNo():(store.level==='medium'?'':level().name+': ')+(store.genres.length?store.genres.join(', '):store.level==='medium'?'Unlimited mix':level().nick);
-  renderShelf();
+  $('tapeName').textContent=S.src==='files'?'My tapes':S.mode==='daily'?(S.daily==='medium'?'Daily':level().name)+' riff #'+dailyNo():(store.level==='medium'?'':level().name+': ')+(store.genres.length?store.genres.join(', '):store.level==='medium'?'Unlimited mix':level().nick);
+  renderShelf();renderLevels();
   const off=S.done||!S.track;$('skip').disabled=off;$('go').disabled=off;$('q').disabled=off;
   $('tEnd').textContent=fmt(span());
   drawBars(0);
@@ -2590,10 +2622,10 @@ const INKS=[['#f3efe6','#1a1718'],['#b5121b','#fff'],['#ffd21f','#1a1718'],['#1c
 const FACES=['Anton,Impact,sans-serif','"New Rocker",serif','"Covered By Your Grace",cursive','"Sofia Sans Condensed",sans-serif;font-weight:900'];
 let shelfKey='',bands=[];
 function renderShelf(){
-  const free=S.mode==='free',key=[S.src,S.mode,S.files.length,free&&store.level,free&&store.genres,free&&store.eras].join('|');
+  const free=S.mode==='free',key=[S.src,S.mode,S.files.length,lv(),free&&store.genres,free&&store.eras].join('|');
   if(key===shelfKey)return;shelfKey=key;
   const count=new Map();
-  (S.src==='files'?S.files:free?freePool():LIB.filter(o=>!o.x)).forEach(o=>count.set(o.a,(count.get(o.a)||0)+1));
+  (S.src==='files'?S.files:free?freePool():ORDERS[S.daily].map(i=>LIB[i])).forEach(o=>count.set(o.a,(count.get(o.a)||0)+1));
   const az=s=>norm(s).replace(/^the /,'');
   bands=[...count].sort((x,y)=>az(x[0])<az(y[0])?-1:1);
   $('shelf').hidden=!bands.length;
@@ -2623,8 +2655,8 @@ function after(won){
 function finish(won){
   S.done=true;S.won=won;
   if(S.src==='web'&&S.mode==='daily'){
-    const d=dayNum(),rec=store.days[d]||{};
-    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec;dailyStarted();track('daily-finished','Daily game finished');const n=S.guesses.length;won?track('daily-solved-'+n,`Daily solved on guess ${n}`):track('daily-missed','Daily missed')}
+    const d=dayNum(),{days,stats:st}=daily(S.daily),rec=days[d]||{};
+    if(!rec.counted){st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[st.dist.length-1]++;st.last=-99}rec.counted=true;days[d]=rec;dailyStarted();trackDaily('finished','game finished');const n=S.guesses.length;won?trackDaily('solved-'+n,`solved on guess ${n}`):trackDaily('missed','missed')}
   }
   if(inFree()){
     const f=store.free[store.level]||(store.free[store.level]={played:0,wins:0,streak:0,max:0});
@@ -2637,7 +2669,7 @@ function showResult(){
   $('result').hidden=false;
   $('rTitle').textContent=a.t;$('rArtist').textContent=a.a+(a.g?' · '+a.g:'');
   $('verdict').textContent=S.won?`Got it in ${steps()[n-1]} second${steps()[n-1]===1?'':'s'}. Horns up.`:'The riff wins this time.';
-  const f=inFree()&&store.free[store.level];$('run').textContent=f?`${level().name} streak: ${f.streak} (best ${f.max})`:'';
+  const f=inFree()?store.free[store.level]:S.src==='web'&&daily(S.daily).stats;$('run').textContent=f?`${level().name}${inFree()?'':' daily'} streak: ${f.streak} (best ${f.max})`:'';
   const art=S.track&&S.track.art;$('art').hidden=!art;if(art)$('art').src=art;
   const ln=S.track&&S.track.link;$('apple').hidden=!ln;if(ln)$('apple').href=ln;
   $('next').hidden=S.mode==='daily'&&S.src==='web';
@@ -2653,8 +2685,8 @@ setInterval(tickCountdown,30000);
 
 function shareText(){
   const sq=S.guesses.map(g=>({skip:'⬛',wrong:'🟥',artist:'🟧',right:'🟩'}[g.k])).join('')+'⬜'.repeat(steps().length-S.guesses.length);
-  const head=S.mode==='daily'&&S.src==='web'?`Riffdle #${dailyNo()}`:inFree()?`Riffdle ${level().name}`:'Riffdle Unlimited';
-  const score=inFree()?` ${S.won?S.guesses.length:'X'}/${steps().length}`:'';
+  const head=S.mode==='daily'&&S.src==='web'?`Riffdle ${S.daily==='medium'?'':level().name+' '}#${dailyNo()}`:inFree()?`Riffdle ${level().name}`:'Riffdle Unlimited';
+  const score=inFree()||lv()!=='medium'?` ${S.won?S.guesses.length:'X'}/${steps().length}`:'';
   return `${head} 🤘${score}\n🔊${sq}\n${S.won?`Got it in ${steps()[S.guesses.length-1]}s`:'Stumped'}`;
 }
 $('share').addEventListener('click',async()=>{
@@ -2729,25 +2761,27 @@ const HELP=`<h2>How to play</h2>
 <ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
 <li>Six tries. A line marked <b>right band</b> means you have the band but not the song.</li>
 <li>After three misses you get a subgenre hint. If you picked a genre, the hint is the release year and the band's first letter instead.</li>
-<li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Every genre has extra songs that only play when you pick it.</li>
-<li>Unlimited has three modes. <b>Easy</b> plays the biggest hits, starts at 3 seconds, and gives hints after two and four misses. <b>Medium</b> plays by the rules above. <b>Hard</b> plays deep cuts, with three guesses at 0.5, 1 and 2 seconds and no hints. Each mode keeps its own streak.</li></ul>
+<li>Three new daily riffs drop at midnight, one for each mode. Unlimited mode never runs out, and lets you pick genres and eras. Every genre has extra songs that only play when you pick it.</li>
+<li>There are three modes, in the daily and in Unlimited. <b>Easy</b> plays the biggest hits, starts at 3 seconds, and gives hints after two and four misses. <b>Medium</b> plays by the rules above. <b>Hard</b> plays deep cuts, with three guesses at 0.5, 1 and 2 seconds and no hints. Each mode keeps its own streak.</li></ul>
 <p class="fine">Clips are 30-second previews from Apple Music.</p>`;
 $('bHelp').addEventListener('click',()=>modal(HELP));
+const table=(name,get)=>`<h3>${name}</h3><table class="free"><tr><td></td><th>Played</th><th>Win %</th><th>Streak</th><th>Best</th></tr>${Object.keys(LEVELS).map(l=>{const f=get(l);return `<tr><th>${LEVELS[l].name}</th><td>${f.played}</td><td>${f.played?Math.round(f.wins/f.played*100):0}</td><td>${f.streak}</td><td>${f.max}</td></tr>`}).join('')}</table>`;
 $('bStats').addEventListener('click',()=>{
-  const st=store.stats,mx=Math.max(1,...st.dist);
-  modal(`<h2>Stats</h2><p class="fine">Daily games in this browser</p>
+  const l=S.mode==='daily'?S.daily:'medium',st=daily(l).stats,mx=Math.max(1,...st.dist);
+  modal(`<h2>Stats</h2><p class="fine">${LEVELS[l].name} daily games in this browser</p>
   <div class="nums"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played?Math.round(st.wins/st.played*100):0}</b><span>Win %</span></div><div><b>${st.streak}</b><span>Streak</span></div><div><b>${st.max}</b><span>Best</span></div></div>
-  <div class="dist">${st.dist.map((c,i)=>`<div><em>${i<6?LEVELS.medium.steps[i]+'s':'✕'}</em><span class="${c===mx&&c?'hi':''}" style="width:${Math.max(6,c/mx*100)}%">${c}</span></div>`).join('')}</div>
-  <h3>Unlimited</h3><table class="free"><tr><td></td><th>Played</th><th>Win %</th><th>Streak</th><th>Best</th></tr>${Object.entries(LEVELS).map(([l,o])=>{const f=store.free[l]||{played:0,wins:0,streak:0,max:0};return `<tr><th>${o.name}</th><td>${f.played}</td><td>${f.played?Math.round(f.wins/f.played*100):0}</td><td>${f.streak}</td><td>${f.max}</td></tr>`}).join('')}</table>`);
+  <div class="dist">${st.dist.map((c,i)=>`<div><em>${i<LEVELS[l].steps.length?LEVELS[l].steps[i]+'s':'✕'}</em><span class="${c===mx&&c?'hi':''}" style="width:${Math.max(6,c/mx*100)}%">${c}</span></div>`).join('')}</div>
+  ${table('Daily',l=>daily(l).stats)}${table('Unlimited',l=>store.free[l]||{played:0,wins:0,streak:0,max:0})}`);
 });
 
 // boot
 function start(data){
+  if(data&&LEVELS[data.daily])S.daily=data.daily;
   if(data&&data.mode==='free'){S.mode='free';$('bDaily').setAttribute('aria-pressed','false');$('bFree').setAttribute('aria-pressed','true')}
   newRound(data&&data.mode==='free'&&data.idx!=null?data:null);
   if(!store.seen){store.seen=true;save();modal(HELP)}
 }
-window.claude?.hot?.snapshot(()=>({mode:S.src==='web'?S.mode:'daily',idx:S.src==='web'&&S.mode==='free'?S.idx:null,guesses:S.guesses}));
+window.claude?.hot?.snapshot(()=>({mode:S.src==='web'?S.mode:'daily',daily:S.daily,idx:S.src==='web'&&S.mode==='free'?S.idx:null,guesses:S.guesses}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
