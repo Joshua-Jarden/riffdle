@@ -2297,7 +2297,7 @@ function span(){return S.done?(au.duration||30):MAX}
 function unlocked(){return S.done?span():STEPS[Math.min(S.guesses.length,5)]}
 function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''});$('packL').setAttribute('r',96-46*t/sp);$('packR').setAttribute('r',40+46*t/sp)}
 
-// anonymous counts of daily games started and finished; does nothing if the counter is blocked or missing
+// anonymous counts of daily games started and finished, and the guess each was solved on or a miss; does nothing if the counter is blocked or missing
 const track=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
 function dailyStarted(){
   if(S.src!=='web'||S.mode!=='daily'||store.begun===dayNum())return;
@@ -2475,7 +2475,7 @@ function finish(won){
   S.done=true;S.won=won;
   if(S.src==='web'&&S.mode==='daily'){
     const d=dayNum(),rec=store.days[d]||{};
-    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec;dailyStarted();track('daily-finished','Daily game finished')}
+    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec;dailyStarted();track('daily-finished','Daily game finished');const n=S.guesses.length;won?track('daily-solved-'+n,`Daily solved on guess ${n}`):track('daily-missed','Daily missed')}
   }
   persist();render();showResult();play();
 }
