@@ -2246,6 +2246,8 @@ const CHR='Christian',inGenre=(o,n)=>n===CHR?o.c:!o.h&&GENRES.find(g=>g[0]===n)[
 const LIB=[...SONGS,...EXTRA,...CHRISTIAN].map((s,i)=>({a:s[0],t:s[1],g:s[2],y:s[3],k:s[4],i,x:i>=SONGS.length,h:i>=SONGS.length+EXTRA.length,c:i>=SONGS.length+EXTRA.length||CHRISTIAN_BANDS.includes(s[0])}));
 const ERAS=[['80s & earlier',0,1989],['90s',1990,1999],['2000s',2000,2009],['2010s',2010,2019],['2020s',2020,9999]];
 const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(2026,11,19))/864e5)};
+// the number players see: Dec 28, 2026 is #1. dayNum stays as it was, since it picks the song and keys saved games and streaks.
+const dailyNo=()=>dayNum()-8;
 
 let store={stats:{played:0,wins:0,streak:0,max:0,dist:[0,0,0,0,0,0,0],last:-99},days:{},seen:false,eras:[],genres:[]};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)store=Object.assign(store,x)}catch(e){}
@@ -2384,7 +2386,7 @@ async function newRound(restore){
   }else if(S.src==='web'){
     if(S.mode==='daily'){
       const d=dayNum(),saved=store.days[d];
-      $('sub').innerHTML=`Daily riff <b>#${d+1}</b> · name the metal song from its opening seconds.`;
+      $('sub').innerHTML=`Daily riff <b>#${dailyNo()}</b> · name the metal song from its opening seconds.`;
       render();
       if(saved){S.guesses=saved.guesses;S.done=saved.done;S.won=saved.won;await loadWeb([saved.idx])}
       else if(await loadWeb(dailyCandidates())){store.days[d]={idx:S.idx,guesses:[],done:false,won:false};save()}
@@ -2418,7 +2420,7 @@ function render(){
   if(a&&a.g)$('hint').textContent='Hint: '+hintFor(a);
   $('skip').textContent=n>=5?'Give up':`Skip (+${STEPS[n+1]-STEPS[n]}s)`;
   $('form').hidden=S.done;$('marks').style.visibility=S.done?'hidden':'';
-  $('tapeName').textContent=S.src==='files'?'My tapes':S.mode==='daily'?'Daily riff #'+(dayNum()+1):store.genres.length?store.genres.join(', '):'Unlimited mix';
+  $('tapeName').textContent=S.src==='files'?'My tapes':S.mode==='daily'?'Daily riff #'+dailyNo():store.genres.length?store.genres.join(', '):'Unlimited mix';
   renderShelf();
   const off=S.done||!S.track;$('skip').disabled=off;$('go').disabled=off;$('q').disabled=off;
   $('tEnd').textContent=fmt(S.done?span():MAX);
@@ -2487,7 +2489,7 @@ setInterval(tickCountdown,30000);
 
 function shareText(){
   const sq=S.guesses.map(g=>({skip:'⬛',wrong:'🟥',artist:'🟧',right:'🟩'}[g.k])).join('')+'⬜'.repeat(6-S.guesses.length);
-  const head=S.mode==='daily'&&S.src==='web'?`Riffdle #${dayNum()+1}`:'Riffdle Unlimited';
+  const head=S.mode==='daily'&&S.src==='web'?`Riffdle #${dailyNo()}`:'Riffdle Unlimited';
   return `${head} 🤘\n🔊${sq}\n${S.won?`Got it in ${STEPS[S.guesses.length-1]}s`:'Stumped'}`;
 }
 $('share').addEventListener('click',async()=>{
