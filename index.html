@@ -4,184 +4,264 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Riffdle</title>
-<meta name="claude:search" content="Riffdle is a Heardle-style daily music guessing game for heavy metal, built from one listener's own liked metal and hard-rock songs and Wrapped top songs. Players hear a short intro clip, then guess the song from a searchable list, unlocking a longer clip with each skip or wrong guess over six tries. Dark, blood-red waveform player with a daily puzzle, unlimited mode, stats and shareable emoji results.">
+<meta name="claude:search" content="Riffdle is a Heardle-style daily music guessing game for heavy metal, built from one listener's own liked metal and hard-rock songs and Wrapped top songs. Players hear a short intro clip, then guess the song from a searchable list, unlocking a longer clip with each skip or wrong guess over six tries. A cassette player on a red gig poster, a handwritten track card for guesses, a shelf of band tapes, with a daily puzzle, unlimited mode, stats and shareable emoji results.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Archivo+Narrow:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Covered+By+Your+Grace&family=New+Rocker&family=Sofia+Sans+Condensed:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0a0a;--panel:#18171a;--line:#2c2a2f;--ink:#ece6dc;--dim:#9a948c;--red:#c8102e;--hot:#ff3b4f;--amber:#e08a1e;--green:#3fae5a}
+:root{color-scheme:light;--red:#b5121b;--deep:#8f0c14;--black:#141213;--paper:#f3efe6;--rule:#b9c4d6;--ink:#1a1718;--dim:#5e5757;--yellow:#ffd21f;--blue:#1c3f94;--green:#1c7a3c;--orange:#b34a00;--hand:"Covered By Your Grace","Comic Sans MS",cursive}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg) radial-gradient(ellipse 120% 60% at 50% -10%,#3a0710 0%,transparent 70%) no-repeat;color:var(--ink);font:17px/1.5 "Archivo Narrow",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--red);color:var(--ink);font:500 18px/1.45 "Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:0 16px;background:var(--line);font-weight:700}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-a{color:var(--hot)}
+button{cursor:pointer;border:0;min-height:44px;padding:0 16px;font-weight:700}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+a{color:var(--blue)}
 [hidden]{display:none!important}
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.poster{position:relative;overflow:clip;flex:1}
+.ghost{position:absolute;left:50%;top:190px;width:max(1500px,135vw);transform:translateX(-50%) rotate(-7deg);fill:var(--deep);pointer-events:none}
+.poster>.wrap{position:relative}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-block:18px 14px}
+.top h1{margin:0;line-height:0}
+.logo{height:128px;width:auto;fill:var(--paper);display:block}
+.modes,.tools{display:flex}
+.tools{justify-content:flex-end;gap:4px}
+.modes button{background:var(--black);color:var(--paper);font-size:19px;padding:0 20px}
+.modes button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+.modes button:disabled{opacity:.5}
+.tools button{background:none;color:#fff;padding:0 12px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-size:19px}
+
+#picks{background:var(--black);color:var(--paper);margin:0 0 18px;padding:0 18px}
+#picks[open]{padding-bottom:16px}
+#picks summary{padding:11px 0;font-weight:700;font-size:19px;cursor:pointer}
+#picked{color:var(--yellow);font-weight:500}
+.pick{margin:0 0 16px;padding:0;border:0}
+.pick legend{padding:0;margin:0 0 6px;font-size:16px;color:#cfc8c0}
+.pick div{display:flex;gap:4px;flex-wrap:wrap}
+.pick button{padding:0 13px;background:#393335;color:#fff}
+.pick button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+
+.fb{background:var(--yellow);padding:16px 18px;margin:0 0 18px}
+.fb p{margin:0 0 10px;max-width:75ch}
+.fb label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--black);color:#fff;font-weight:700;cursor:pointer}
+.fb input{position:absolute;opacity:0;width:1px;height:1px}
+.fb input:focus-visible+small{outline:3px solid var(--blue)}
+.fb small{display:block;margin-top:8px;font-size:15px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(20px,2.6vw,36px);align-items:stretch;padding-bottom:44px}
+.deck{display:flex;flex-direction:column;background:var(--black);padding:clamp(10px,1.6vw,20px);box-shadow:12px 12px 0 #5d060c}
+.well{flex:1;display:grid;place-items:center;background:#060506;padding:clamp(6px,1.2vw,16px)}
+.tape{position:relative;width:100%;aspect-ratio:640/404}
+.tape>svg{position:absolute;inset:0;width:100%;height:100%}
+.reel{transform-box:fill-box;transform-origin:center}
+.playing .reel{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.label{position:absolute;left:8%;right:8%;top:8.5%;height:45%;display:flex;flex-direction:column}
+.label p{margin:0;font:clamp(20px,2.5vw,32px)/1 var(--hand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave{flex:1;display:flex;align-items:center;gap:1.5px;margin-top:4px}
+.wave i{flex:1;background:#c9c2b6}
+.wave i.u{background:var(--ink)}
+.wave i.p{background:var(--red)}
+.marks{position:relative;height:16px;font-size:14px;font-weight:700;color:var(--ink)}
+.marks span{position:absolute;top:0;transform:translateX(-100%);padding-right:2px;border-right:2px solid var(--ink);line-height:14px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:clamp(10px,1.4vw,16px)}
+.count{display:flex;align-items:baseline;gap:6px;color:#fff;font:26px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.count small{font:500 16px/1 "Sofia Sans Condensed",sans-serif;color:#cfc8c0}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:62px;background:linear-gradient(#fffdf8,#d9d3c8);border-bottom:7px solid #8d867b;font:25px/1 Anton,Impact,sans-serif;color:var(--ink)}
+.play:active:not(:disabled){border-bottom-width:2px;margin-top:5px;min-height:57px}
+.play:disabled{opacity:.45}
+
+.jcard{position:relative;display:flex;flex-direction:column;background:var(--paper);box-shadow:12px 12px 0 #5d060c;padding:0 clamp(14px,2vw,26px) 20px}
+.jhead{background:var(--blue);color:#fff;margin:0 calc(clamp(14px,2vw,26px)*-1);padding:12px clamp(14px,2vw,26px)}
+.sub{margin:0;font-size:18px;line-height:1.3}
+#msg{margin:0;font-weight:700;color:var(--red)}
+#msg:not(:empty){padding-top:8px}
+#rows{list-style:none;margin:4px 0 0;padding:0;flex:1;display:grid;grid-auto-rows:minmax(46px,1fr)}
+#rows li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:end;gap:10px;border-bottom:2px solid var(--rule);padding-bottom:3px}
+#rows em{font-style:normal;color:var(--dim);font-size:16px;font-weight:700}
+#rows span{font:27px/1.1 var(--hand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows small{font-size:15px;color:var(--dim)}
+#rows .skip span{color:var(--dim)}
+#rows .wrong span{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+#rows .artist small{color:var(--orange);font-weight:700}
+#rows .wrong small{color:var(--red);font-weight:700}
+#rows .right span{background:linear-gradient(transparent 12%,var(--yellow) 12% 92%,transparent 92%);justify-self:start;max-width:100%;padding:0 8px;margin-left:-8px}
+#rows .right small{color:var(--green);font-weight:700}
+#rows .now{border-bottom-color:var(--red)}
+#rows .now em,#rows .now small{color:var(--red);font-weight:700}
+#hint{margin:12px 0 0;align-self:flex-start;background:var(--yellow);padding:6px 14px;font-weight:700;transform:rotate(-1.2deg);box-shadow:2px 3px 0 #0003}
+
+form{display:grid;gap:10px;margin-top:16px}
+.combo{position:relative}
+#q{width:100%;min-height:54px;padding:0 14px;border:3px solid var(--ink);border-radius:0;background:#fff;font-size:19px}
+#q::placeholder{color:var(--dim);opacity:1}
+#sug{position:absolute;left:0;right:0;bottom:calc(100% - 3px);margin:0;padding:0;list-style:none;background:#fff;border:3px solid var(--ink);max-height:310px;overflow-y:auto;z-index:5}
+#sug li{padding:9px 12px;cursor:pointer;font-size:18px;border-top:1px solid #ddd6ca}
+#sug li:first-child{border-top:0}
+#sug li[aria-selected=true],#sug li:hover{background:var(--yellow)}
+.acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.acts button{min-height:52px;font-size:20px}
+#skip{background:none;border:3px solid var(--ink)}
+#go{background:var(--red);color:#fff}
+.acts button:disabled,#q:disabled{opacity:.45}
+form.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:16px}
+#art{width:120px;height:120px;background:#ccc4b8;object-fit:cover}
+#result h2{margin:0;font:30px/1.1 Anton,Impact,sans-serif;overflow-wrap:anywhere}
+#result p{margin:3px 0}
+#verdict{font-weight:700;color:var(--red)}
+.racts{grid-column:1/-1;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.racts a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.racts button{background:var(--black);color:#fff}
+#next{background:var(--red)}
+#shareTxt{grid-column:1/-1;white-space:pre-wrap;background:#fff;padding:10px;margin:0;font:inherit}
+
+.shelf{background:var(--black);color:var(--paper);padding:24px 0 26px;border-top:10px solid #2b2628}
+.shelf h2{margin:0;font:clamp(28px,3vw,40px)/1.1 Anton,Impact,sans-serif}
+.shelf p{margin:4px 0 16px;color:#cfc8c0}
+#tapes{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,44px);grid-auto-columns:218px;gap:3px 8px;overflow-x:auto;padding:4px max(16px,calc((100vw - 1240px)/2 + 3vw)) 14px;scrollbar-color:#8d867b #2b2628}
+#tapes.few{grid-auto-flow:row;grid-template-rows:none;grid-auto-rows:44px;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr))}
+#tapes button{display:flex;align-items:center;gap:8px;padding:0 10px 0 0;text-align:left;background:var(--c);color:var(--f);box-shadow:inset 0 3px 0 #ffffff38,inset 0 -4px 0 #00000038;border-left:12px solid #0005}
+#tapes b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:9px;font-weight:400;font-size:19px;line-height:1.3}
+#tapes small{font-size:14px;font-weight:700}
+#tapes button:hover{transform:translateX(8px)}
+
+#modal{position:fixed;inset:0;background:#3d0307d9;display:grid;place-items:center;padding:16px;z-index:10}
+.card{position:relative;background:var(--paper);padding:0 24px 20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:12px 12px 0 var(--black)}
+.card h2{margin:0 -24px 16px;padding:14px 70px 14px 24px;background:var(--blue);color:#fff;font:30px/1.1 Anton,Impact,sans-serif}
+.card ul{padding-left:20px}.card li{margin:7px 0}
+#mx{position:absolute;top:8px;right:10px;width:44px;padding:0;background:none;color:#fff;font-size:22px;z-index:1}
+.card .fine{color:var(--dim);font-size:16px;margin:0}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 18px}
+.nums b{display:block;font:400 42px/1.1 Anton,Impact,sans-serif}
+.nums span{font-size:16px;color:var(--dim)}
+.dist div{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:16px}
+.dist em{font-style:normal;width:36px;text-align:right}
+.dist span{background:#d5cec2;padding:2px 8px;text-align:right;min-width:26px;font-weight:700}
+.dist span.hi{background:var(--red);color:#fff}
+
+@media(max-width:820px){
+ .top{grid-template-columns:auto 1fr;gap:10px;padding-block:12px}
+ .top h1{grid-column:1/-1;justify-self:center}
+ .logo{height:80px}
+ .jhead{order:-3}#msg{order:-2}#hint{order:-2}#form,#result{order:-1}
+ #sug{position:static;margin-top:-3px}
+ .stage{grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:34px}
+ .deck,.jcard{box-shadow:6px 6px 0 #5d060c}
+ #rows{grid-auto-rows:42px}
+ #rows span{font-size:24px}
+ #tapes{grid-template-rows:repeat(6,44px);grid-auto-columns:190px}
+ #tapes.few{grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .ghost{top:260px}
+}
+@media(max-width:480px){#art{width:88px;height:88px}#result h2{font-size:24px}.modes button{padding:0 15px}.tools button{padding:0 8px}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo" viewBox="-74 -34 588 184">
+<path d="M8 12-46-22 28 4V84L18 128 8 100-70 132 8 82ZM28 4 68 16 76 38 46 56 98 122 60 102 28 60V44L42 44 56 35 53 27 28 20Z"/>
+<path d="M98 16 108-12 118 16V84L108 120 98 84Z"/>
+<path d="M136 12 128-10 156 4 200-4 184 20 156 22V42L184 38 174 56 156 58V84L146 122 136 84Z"/>
+<path d="M212 8 220-32 232 4 278-4 262 20 232 22V42L262 38 252 56 232 58V90L222 148 212 90Z"/>
+<path d="M290 12 280-10 310 4 346 18 358 48 346 80 310 98 300 122 290 90ZM310 22V78L330 68 338 48 330 30Z" fill-rule="evenodd"/>
+<path d="M370 16 380-12 390 16V78L424 72 412 98 390 98 380 122 370 88Z"/>
+<path d="M430 10 420-8 450 4 510-24 474 22 450 22V41L482 38 472 56 450 58V80L512 132 444 100 440 122 430 90Z"/>
+</symbol></defs></svg>
 
-<style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:640px;margin:0 auto;padding:14px 16px;border-bottom:1px solid var(--line)}
-.top h1{margin:0;font:400 44px/1.05 "Metal Mania",fantasy;color:var(--ink);letter-spacing:1px}
-.top nav{display:flex;gap:6px;flex-wrap:wrap}
-.tab[aria-pressed=true]{background:var(--red)}
-.ic{width:44px;padding:0;display:grid;place-items:center}
-</style>
-<header class="top">
-  <h1>Riffdle</h1>
-  <nav>
-    <button id="bDaily" class="tab" aria-pressed="true">Daily</button>
-    <button id="bFree" class="tab" aria-pressed="false">Unlimited</button>
-    <button id="bStats" class="ic" aria-label="Stats"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="10" width="4" height="8"/><rect x="8" y="4" width="4" height="14"/><rect x="14" y="7" width="4" height="11"/></svg></button>
-    <button id="bHelp" class="ic" aria-label="How to play">?</button>
+<div class="poster">
+<svg class="ghost" viewBox="-74 -34 588 184" aria-hidden="true"><use href="#logo" x="-74" y="-34" width="588" height="184"/></svg>
+<header class="top wrap">
+  <h1><svg class="logo" viewBox="-74 -34 588 184" role="img" aria-label="Riffdle"><use href="#logo" x="-74" y="-34" width="588" height="184"/></svg></h1>
+  <nav class="modes" aria-label="Game mode">
+    <button id="bDaily" aria-pressed="true">Daily</button><button id="bFree" aria-pressed="false">Unlimited</button>
   </nav>
+  <div class="tools">
+    <button id="bStats">Stats</button>
+    <button id="bHelp">How to play</button>
+  </div>
 </header>
 
-<style>
-main{max-width:640px;margin:0 auto;padding:16px}
-.sub{margin:0 0 14px;color:var(--dim);font-size:16px}
-.sub b{color:var(--ink)}
-#msg{min-height:24px;margin:0 0 10px;color:var(--amber);font-weight:600}
-.fb{background:var(--panel);border:1px solid var(--red);border-radius:8px;padding:14px 16px;margin:0 0 16px}
-.fb p{margin:0 0 10px}
-.fb label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--red);font-weight:700;cursor:pointer}
-.fb input{position:absolute;opacity:0;width:1px;height:1px}
-.fb small{display:block;margin-top:8px;color:var(--dim);font-size:14px}
-</style>
-<main>
-<p class="sub" id="sub">Name the metal song from its opening seconds.</p>
+<main class="wrap">
 <div class="fb" id="fallback" hidden>
   <p><b>Streaming clips can't load in this view.</b> This page host blocks outside audio. Open the downloaded copy of Riffdle in a normal browser tab to use the built-in song library, or play right here with your own tracks.</p>
   <label for="files">Load your metal songs</label><input id="files" type="file" accept="audio/*" multiple>
   <small>Name files like "Slayer - Raining Blood.mp3" so the game knows the answer. Nothing is uploaded; songs stay on your device.</small>
 </div>
-<p id="msg" role="status"></p>
-
-<style>
-#picks{margin:0 0 14px;padding:0 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
-#picks summary{padding:10px 0;font-weight:700;cursor:pointer}
-#picks summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#picked{color:var(--dim);font-weight:400}
-.pick{margin:0 0 14px;padding:0;border:0}
-.pick legend{padding:0;margin:0 0 6px;font-size:16px;color:var(--dim)}
-.pick div{display:flex;gap:6px;flex-wrap:wrap}
-.pick button{padding:0 14px}
-.pick button[aria-pressed=true]{background:var(--red)}
-</style>
 <details id="picks" hidden><summary>Genres and eras<span id="picked"></span></summary>
 <fieldset class="pick"><legend>Pick one genre or several</legend><div id="genreBtns"></div></fieldset>
 <fieldset class="pick"><legend>Pick one era or several</legend><div id="eraBtns"></div></fieldset>
 </details>
 
-<style>
-#rows{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
-#rows li{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:6px;font-size:16px;overflow:hidden}
-#rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rows li i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center}
-#rows .skip{color:var(--dim)}
-#rows .wrong{border-color:var(--red)}#rows .wrong i{color:var(--hot)}
-#rows .artist{border-color:var(--amber)}#rows .artist i{color:var(--amber)}
-#rows .right{border-color:var(--green);background:#12301b}#rows .right i{color:var(--green)}
-#rows .now{border-color:var(--ink)}
-#hint{margin:0 0 14px;color:var(--amber);font-size:16px}
-</style>
-<ol id="rows"></ol>
-<p id="hint" hidden></p>
-
-<style>
-.player{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 16px 12px;margin:0 0 14px}
-.wave{position:relative;display:flex;align-items:center;gap:2px;height:110px}
-.wave i{flex:1;border-radius:2px;background:#333036;transition:background .1s}
-.wave i.u{background:#5c1420}
-.wave i.p{background:var(--hot)}
-.marks{position:relative;height:18px;margin-top:6px;font-size:13px;color:var(--dim)}
-.marks span{position:absolute;top:0;transform:translateX(-100%);padding-right:2px;border-right:1px solid var(--dim);line-height:1}
-.prow{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:12px}
-.prow small{color:var(--dim);font-size:14px;width:48px}
-.prow small:last-child{text-align:right}
-.play{width:64px;height:64px;border-radius:50%;padding:0;background:var(--red);display:grid;place-items:center}
-.play:disabled{opacity:.4;cursor:default}
-</style>
-<div class="player">
-  <div class="wave" id="wave" aria-hidden="true"></div>
-  <div class="marks" id="marks" aria-hidden="true"></div>
-  <div class="prow">
-    <small id="tNow">0:00</small>
-    <button class="play" id="play" aria-label="Play clip" disabled><svg id="pIcon" width="26" height="26" viewBox="0 0 26 26" fill="#fff"><path d="M7 4l15 9-15 9z"/></svg></button>
-    <small id="tEnd">0:16</small>
+<div class="stage">
+<section class="deck" id="deck" aria-label="Player">
+  <div class="well"><div class="tape">
+    <svg viewBox="0 0 640 404" aria-hidden="true">
+      <defs><linearGradient id="sh" x2="0" y2="1"><stop stop-color="#4a4547"/><stop offset="1" stop-color="#2a2628"/></linearGradient><clipPath id="win"><rect x="196" y="232" width="248" height="70"/></clipPath></defs>
+      <path d="M14 0H626L640 14V390L626 404H14L0 390V14Z" fill="url(#sh)"/>
+      <path d="M14 0H626L640 14V18L624 4H16L0 18V14Z" fill="#79716f"/>
+      <path d="M34 22H606V322H34Z" fill="#f3efe6"/>
+      <path d="M34 222H606V322H34Z" fill="#b5121b"/>
+      <path d="M34 222H606V232H34Z" fill="#ffd21f"/>
+      <path d="M140 226H500L516 242V294L500 310H140L124 294V242Z" fill="#1f1c1d"/>
+      <g clip-path="url(#win)"><path d="M196 232H444V302H196Z" fill="#5c5350"/><circle id="packL" cx="184" cy="267" r="96" fill="#2c1d17"/><circle id="packR" cx="456" cy="267" r="40" fill="#2c1d17"/><path d="M196 232H444L400 250H196Z" fill="#fff" opacity=".12"/></g>
+      <g id="hubs"></g>
+      <text x="56" y="281" fill="#fff" font-family="Anton,Impact,sans-serif" font-size="40">A</text>
+      <text x="584" y="265" fill="#fff" font-family="Sofia Sans Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" text-anchor="end">Type IV</text>
+      <text x="584" y="285" fill="#fff" font-family="Sofia Sans Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" text-anchor="end">Metal</text>
+      <path d="M118 404 138 338H502L522 404Z" fill="#383335"/><path d="M138 338H502L503 342H137Z" fill="#79716f"/>
+      <g fill="#0b0a0a"><circle cx="190" cy="378" r="11"/><circle cx="450" cy="378" r="11"/><path d="M252 368h18v18h-18zM370 368h18v18h-18z"/></g>
+      <g id="screws"></g>
+    </svg>
+    <div class="label"><p id="tapeName">Riffdle</p><div class="wave" id="wave" aria-hidden="true"></div><div class="marks" id="marks" aria-hidden="true"></div></div>
+  </div></div>
+  <div class="keys">
+    <div class="count"><span id="tNow">0:00</span><small>of <span id="tEnd">0:16</span></small></div>
+    <button class="play" id="play" aria-label="Play clip" disabled><svg id="pIcon" width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M7 4l15 9-15 9z"/></svg><span id="pText">Play</span></button>
   </div>
+</section>
+
+<section class="jcard" aria-label="Your guesses">
+  <div class="jhead"><p class="sub" id="sub">Name the metal song from its opening seconds.</p></div>
+  <p id="msg" role="status"></p>
+  <ol id="rows"></ol>
+  <p id="hint" hidden></p>
+  <form id="form" autocomplete="off">
+    <div class="combo">
+      <input id="q" type="text" placeholder="Know it? Search band or song" aria-label="Your guess" role="combobox" aria-controls="sug" aria-expanded="false">
+      <ul id="sug" role="listbox" hidden></ul>
+    </div>
+    <div class="acts">
+      <button type="button" id="skip">Skip (+1s)</button>
+      <button type="submit" id="go">Submit</button>
+    </div>
+  </form>
+  <div id="result" hidden>
+    <img id="art" alt="">
+    <div><h2 id="rTitle"></h2><p id="rArtist"></p><p id="verdict"></p></div>
+    <div class="racts">
+      <button id="next" hidden>Next song</button>
+      <button id="share">Copy result</button>
+      <a id="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music</a>
+      <span id="countdown"></span>
+    </div>
+    <pre id="shareTxt" hidden></pre>
+  </div>
+</section>
+</div>
+</main>
 </div>
 
-<style>
-form{display:grid;gap:10px}
-.combo{position:relative}
-#q{width:100%;min-height:48px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:16px}
-#sug{position:absolute;left:0;right:0;bottom:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:#222026;border:1px solid var(--line);border-radius:6px;max-height:300px;overflow-y:auto;z-index:5}
-#sug li{padding:10px;border-radius:4px;cursor:pointer;font-size:16px}
-#sug li[aria-selected=true],#sug li:hover{background:var(--red)}
-#sug li b{font-weight:700}
-.acts{display:flex;gap:10px}
-.acts button{flex:1}
-#go{background:var(--red)}
-form.shake{animation:sh .3s}
-@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-</style>
-<form id="form" autocomplete="off">
-  <div class="combo">
-    <input id="q" type="text" placeholder="Know it? Search band or song" aria-label="Your guess" role="combobox" aria-controls="sug" aria-expanded="false">
-    <ul id="sug" role="listbox" hidden></ul>
-  </div>
-  <div class="acts">
-    <button type="button" id="skip">Skip (+1s)</button>
-    <button type="submit" id="go">Submit</button>
-  </div>
-</form>
-
-<style>
-#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-#art{width:120px;height:120px;border-radius:6px;background:#2a2730;object-fit:cover}
-#result h2{margin:0;font-size:28px;line-height:1.1}
-#result p{margin:4px 0;color:var(--dim)}
-#verdict{color:var(--ink)!important;font-weight:700}
-.racts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.racts a{display:inline-flex;align-items:center;min-height:44px}
-#share{background:var(--red)}
-#shareTxt{grid-column:1/-1;white-space:pre-wrap;background:#0f0e10;border-radius:6px;padding:10px;margin:0;font-size:15px}
-@media(max-width:480px){#art{width:84px;height:84px}#result h2{font-size:22px}}
-</style>
-<section id="result" hidden>
-  <img id="art" alt="">
-  <div>
-    <h2 id="rTitle"></h2>
-    <p id="rArtist"></p>
-    <p id="verdict"></p>
-  </div>
-  <div class="racts">
-    <button id="share">Copy result</button>
-    <button id="next" hidden>Next song</button>
-    <a id="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music</a>
-    <span id="countdown" class="sub" style="margin:0"></span>
-  </div>
-  <pre id="shareTxt" hidden></pre>
+<section class="shelf" id="shelf" aria-labelledby="shelfH">
+  <div class="wrap"><h2 id="shelfH"></h2><p>Stuck? Tap a band to see its songs in the search box.</p></div>
+  <div id="tapes"></div>
 </section>
-</main>
 
-<style>
-#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:10}
-.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
-.card h2{margin:0 0 10px;font:400 32px/1.05 "Metal Mania",fantasy}
-.card p,.card li{font-size:16px}
-#mx{position:absolute;top:10px;right:10px;width:44px;padding:0}
-.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;margin:10px 0 16px}
-.nums b{display:block;font-size:30px;line-height:1.1}
-.nums span{font-size:13px;color:var(--dim)}
-.dist div{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
-.dist em{font-style:normal;width:36px;text-align:right;color:var(--dim)}
-.dist span{background:#333036;padding:2px 8px;border-radius:3px;text-align:right;min-width:24px}
-.dist span.hi{background:var(--red)}
-</style>
 <div id="modal" hidden role="dialog" aria-modal="true"><div class="card"><button id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <audio id="au" preload="auto"></audio>
 
@@ -2207,14 +2287,16 @@ const msg=t=>{$('msg').textContent=t||''};
 const wr=rng(9);
 $('wave').innerHTML=Array.from({length:NB},(_,i)=>`<i style="height:${Math.round(18+70*wr()*(0.55+0.45*Math.sin(i/5)**2))}%"></i>`).join('');
 const bars=[...$('wave').children];
+$('hubs').innerHTML=[184,456].map(x=>`<circle cx="${x}" cy="267" r="31" fill="#f3efe6"/><g class="reel"><circle cx="${x}" cy="267" r="24" fill="#141213"/>${[0,60,120,180,240,300].map(a=>`<path d="M${x-3.5} 244h7v11h-7z" fill="#f3efe6" transform="rotate(${a} ${x} 267)"/>`).join('')}</g>`).join('');
+$('screws').innerHTML=[[17,17],[623,17],[17,387],[623,387],[320,376]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="#a39b95"/><path d="M${x-5} ${y-1}h10v2h-10zM${x-1} ${y-5}h2v10h-2z" fill="#2a2628"/>`).join('');
 $('marks').innerHTML=STEPS.map(s=>`<span style="left:${s/MAX*100}%">${s}s</span>`).join('');
 function span(){return S.done?(au.duration||30):MAX}
 function unlocked(){return S.done?span():STEPS[Math.min(S.guesses.length,5)]}
-function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''})}
+function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''});$('packL').setAttribute('r',96-46*t/sp);$('packR').setAttribute('r',40+46*t/sp)}
 
 // playback
 let raf=0,limit=0;
-const setIcon=on=>{$('pIcon').innerHTML=on?'<rect x="6" y="5" width="5" height="16"/><rect x="15" y="5" width="5" height="16"/>':'<path d="M7 4l15 9-15 9z"/>';$('play').setAttribute('aria-label',on?'Stop':'Play clip')};
+const setIcon=on=>{$('pIcon').innerHTML=on?'<rect x="5" y="5" width="16" height="16"/>':'<path d="M7 4l15 9-15 9z"/>';$('pText').textContent=on?'Stop':'Play';$('deck').classList.toggle('playing',on);$('play').setAttribute('aria-label',on?'Stop':'Play clip')};
 function stop(){au.pause();cancelAnimationFrame(raf);setIcon(false);drawBars(0)}
 async function play(){
   if(!au.src)return;
@@ -2328,19 +2410,45 @@ function hintFor(a){
 function render(){
   const n=S.guesses.length;
   $('rows').innerHTML=Array.from({length:6},(_,i)=>{
-    const g=S.guesses[i];
-    if(!g)return `<li class="${i===n&&!S.done?'now':''}"><i></i><span></span></li>`;
-    const ic={skip:'–',wrong:'✕',artist:'~',right:'✓'}[g.k];
-    return `<li class="${g.k}"><i>${ic}</i><span>${g.k==='skip'?'Skipped':esc(g.x)}</span></li>`;
+    const g=S.guesses[i],row=(c,t,s)=>`<li class="${c}"><em>${i+1}</em><span>${t}</span><small>${s}</small></li>`;
+    if(!g)return row(i===n&&!S.done?'now':'','',i===n&&!S.done?`hear ${STEPS[i]}s`:STEPS[i]+'s');
+    return row(g.k,g.k==='skip'?'skipped':esc(g.x),{skip:STEPS[i]+'s',wrong:'✕ wrong',artist:'right band',right:'✓ got it'}[g.k]);
   }).join('');
   const misses=S.guesses.filter(g=>g.k!=='right').length,a=ans();
   $('hint').hidden=!(a&&a.g&&misses>=3&&!S.done);
   if(a&&a.g)$('hint').textContent='Hint: '+hintFor(a);
   $('skip').textContent=n>=5?'Give up':`Skip (+${STEPS[n+1]-STEPS[n]}s)`;
+  $('form').hidden=S.done;$('marks').style.visibility=S.done?'hidden':'';
+  $('tapeName').textContent=S.src==='files'?'My tapes':S.mode==='daily'?'Daily riff #'+(dayNum()+1):store.genres.length?store.genres.join(', '):'Unlimited mix';
+  renderShelf();
   const off=S.done||!S.track;$('skip').disabled=off;$('go').disabled=off;$('q').disabled=off;
   $('tEnd').textContent=fmt(S.done?span():MAX);
   drawBars(0);
 }
+
+// the shelf: every band whose songs can come up right now, A to Z. Rebuilt only when that set changes, so it keeps its scroll.
+const INKS=[['#f3efe6','#1a1718'],['#b5121b','#fff'],['#ffd21f','#1a1718'],['#1c3f94','#fff'],['#3a3436','#fff'],['#d9d3c8','#b5121b'],['#e8641b','#1a1718'],['#14655f','#fff'],['#f3efe6','#1c3f94']];
+const FACES=['Anton,Impact,sans-serif','"New Rocker",serif','"Covered By Your Grace",cursive','"Sofia Sans Condensed",sans-serif;font-weight:900'];
+let shelfKey='',bands=[];
+function renderShelf(){
+  const free=S.mode==='free',key=[S.src,S.mode,S.files.length,free&&store.genres,free&&store.eras].join('|');
+  if(key===shelfKey)return;shelfKey=key;
+  const count=new Map();
+  (S.src==='files'?S.files:free?freePool():LIB.filter(o=>!o.x)).forEach(o=>count.set(o.a,(count.get(o.a)||0)+1));
+  const az=s=>norm(s).replace(/^the /,'');
+  bands=[...count].sort((x,y)=>az(x[0])<az(y[0])?-1:1);
+  $('shelf').hidden=!bands.length;
+  $('shelfH').textContent=`${bands.length} ${bands.length===1?'band':'bands'} on the shelf`;
+  $('tapes').innerHTML=bands.map(([n,c])=>{const h=[...n].reduce((s,x)=>(s*31+x.charCodeAt(0))>>>0,7),[bg,fg]=INKS[h%INKS.length];
+    return `<button type="button" style="--c:${bg};--f:${fg}" aria-label="${esc(n)}, ${c} ${c===1?'song':'songs'}"><b style='font-family:${FACES[(h>>>5)%FACES.length]}'>${esc(n)}</b><small>${c}</small></button>`}).join('');
+  $('tapes').classList.toggle('few',bands.length<=24);$('tapes').scrollLeft=0;
+}
+$('tapes').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||$('q').disabled)return;
+  const n=bands[[...$('tapes').children].indexOf(b)][0];
+  S.chosen=null;$('q').value=n;$('q').focus({preventScroll:true});suggest(n);
+  $('form').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
 
 function guess(o){
   const a=ans(),k=(o.a===a.a&&o.t===a.t)?'right':norm(o.a)===norm(a.a)?'artist':'wrong';
@@ -2392,10 +2500,11 @@ $('next').addEventListener('click',()=>newRound());
 
 // search box
 function hideSug(){$('sug').hidden=true;$('q').setAttribute('aria-expanded','false');S.cur=[];S.act=-1}
-function suggest(){
+// band: list all of that band's songs, for a tap on the shelf
+function suggest(band){
   const v=norm($('q').value);if(!v){hideSug();return}
   const w=v.split(' ');
-  S.cur=guessable().filter(o=>{const h=norm(o.a+' '+o.t);return w.every(x=>h.includes(x))}).slice(0,8);
+  S.cur=guessable().filter(o=>{const h=norm(o.a+' '+o.t);return band?o.a===band:w.every(x=>h.includes(x))}).slice(0,band?99:8);
   S.act=-1;
   if(!S.cur.length){hideSug();return}
   $('sug').innerHTML=S.cur.map((o,i)=>`<li role="option" id="s${i}" data-i="${i}" aria-selected="false"><b>${esc(o.t)}</b> — ${esc(o.a)}</li>`).join('');
@@ -2452,14 +2561,14 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
 const HELP=`<h2>How to play</h2>
 <p>Hit play to hear the intro of a metal song, then search for it and submit your guess.</p>
 <ul><li>Each skip or wrong guess unlocks more of the clip: 1, 2, 4, 7, 11, then 16 seconds.</li>
-<li>Six tries. An orange <b>~</b> means right band, wrong song.</li>
+<li>Six tries. A line marked <b>right band</b> means you have the band but not the song.</li>
 <li>After three misses you get a subgenre hint. If you picked a genre, the hint is the release year and the band's first letter instead.</li>
 <li>A new daily riff drops at midnight. Unlimited mode never runs out, and lets you pick genres and eras. Every genre has extra songs that only play when you pick it.</li></ul>
-<p style="color:var(--dim);font-size:14px">Clips are 30-second previews from Apple Music.</p>`;
+<p class="fine">Clips are 30-second previews from Apple Music.</p>`;
 $('bHelp').addEventListener('click',()=>modal(HELP));
 $('bStats').addEventListener('click',()=>{
   const st=store.stats,mx=Math.max(1,...st.dist);
-  modal(`<h2>Stats</h2><p style="color:var(--dim);font-size:14px;margin:0">Daily games in this browser</p>
+  modal(`<h2>Stats</h2><p class="fine">Daily games in this browser</p>
   <div class="nums"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played?Math.round(st.wins/st.played*100):0}</b><span>Win %</span></div><div><b>${st.streak}</b><span>Streak</span></div><div><b>${st.max}</b><span>Best</span></div></div>
   <div class="dist">${st.dist.map((c,i)=>`<div><em>${i<6?STEPS[i]+'s':'✕'}</em><span class="${c===mx&&c?'hi':''}" style="width:${Math.max(6,c/mx*100)}%">${c}</span></div>`).join('')}</div>`);
 });
