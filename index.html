@@ -162,6 +162,8 @@ form.shake{animation:sh .3s}
 }
 @media(max-width:480px){#art{width:88px;height:88px}#result h2{font-size:24px}.modes button{padding:0 15px}.tools button{padding:0 8px}}
 </style>
+<!-- Visitor counts: https://riffdlework.goatcounter.com. No cookies. It skips downloaded copies and framed pages by itself. -->
+<script data-goatcounter="https://riffdlework.goatcounter.com/count" data-goatcounter-settings='{"path":"/"}' async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo" viewBox="-74 -34 588 184">
@@ -2295,6 +2297,13 @@ function span(){return S.done?(au.duration||30):MAX}
 function unlocked(){return S.done?span():STEPS[Math.min(S.guesses.length,5)]}
 function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''});$('packL').setAttribute('r',96-46*t/sp);$('packR').setAttribute('r',40+46*t/sp)}
 
+// anonymous counts of daily games started and finished; does nothing if the counter is blocked or missing
+const track=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
+function dailyStarted(){
+  if(S.src!=='web'||S.mode!=='daily'||store.begun===dayNum())return;
+  store.begun=dayNum();save();track('daily-started','Daily game started');
+}
+
 // playback
 let raf=0,limit=0;
 const setIcon=on=>{$('pIcon').innerHTML=on?'<rect x="5" y="5" width="16" height="16"/>':'<path d="M7 4l15 9-15 9z"/>';$('pText').textContent=on?'Stop':'Play';$('deck').classList.toggle('playing',on);$('play').setAttribute('aria-label',on?'Stop':'Play clip')};
@@ -2306,6 +2315,7 @@ async function play(){
   try{au.currentTime=0}catch(e){}
   try{await au.play()}catch(e){msg('Playback was blocked. Tap play again.');return}
   setIcon(true);
+  if(!S.done)dailyStarted();
   const tick=()=>{const t=au.currentTime;drawBars(t);$('tNow').textContent=fmt(t);if(t>=limit||au.paused||au.ended){stop();return}raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
@@ -2465,7 +2475,7 @@ function finish(won){
   S.done=true;S.won=won;
   if(S.src==='web'&&S.mode==='daily'){
     const d=dayNum(),rec=store.days[d]||{};
-    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec}
+    if(!rec.counted){const st=store.stats;st.played++;if(won){st.wins++;st.streak=st.last===d-1?st.streak+1:1;st.max=Math.max(st.max,st.streak);st.dist[S.guesses.length-1]++;st.last=d}else{st.streak=0;st.dist[6]++;st.last=-99}rec.counted=true;store.days[d]=rec;dailyStarted();track('daily-finished','Daily game finished')}
   }
   persist();render();showResult();play();
 }
