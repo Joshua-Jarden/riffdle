@@ -2379,7 +2379,23 @@ function unlocked(){return S.done?span():STEPS[Math.min(S.guesses.length,5)]}
 function drawBars(t){const sp=span(),u=unlocked();bars.forEach((b,i)=>{const p=(i+.5)/NB*sp;b.className=p<=t?'p':p<=u?'u':''});$('packL').setAttribute('r',96-46*t/sp);$('packR').setAttribute('r',40+46*t/sp)}
 
 // anonymous counts of daily games started and finished, and the guess each was solved on or a miss; does nothing if the counter is blocked or missing
-const track=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
+// GoatCounter drops more than 4 a second, so they go out one at a time; any left are sent when the page closes.
+const outbox=[];let sending=0;
+const sendOne=()=>{const [path,title]=outbox.shift();try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
+const sendNext=()=>{if(outbox.length){sendOne();sending=setTimeout(sendNext,400)}else sending=0};
+const track=(path,title)=>{outbox.push([path,title]);if(!sending)sendNext()};
+addEventListener('pagehide',()=>{while(outbox.length)sendOne()});
+// Unlimited: one count for playing, and one for each genre and era switched on, at most once a day per page load.
+// GoatCounter also ignores repeats from the same visitor, so the numbers are people, not rounds.
+const freeSent=new Set();
+function freePlayed(){
+  if(S.src!=='web'||S.mode!=='free')return;
+  const once=(path,title)=>{const k=dayNum()+path;if(!freeSent.has(k)){freeSent.add(k);track(path,title)}};
+  const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  once('unlimited-played','Unlimited played');
+  (store.genres.length?store.genres:['Any']).forEach(n=>once('unlimited-genre-'+slug(n),'Unlimited genre: '+n));
+  (store.eras.length?store.eras.map(e=>ERAS[e][0]):['Any']).forEach(n=>once('unlimited-era-'+slug(n),'Unlimited era: '+n));
+}
 function dailyStarted(){
   if(S.src!=='web'||S.mode!=='daily'||store.begun===dayNum())return;
   store.begun=dayNum();save();track('daily-started','Daily game started');
@@ -2396,7 +2412,7 @@ async function play(){
   try{au.currentTime=0}catch(e){}
   try{await au.play()}catch(e){msg('Playback was blocked. Tap play again.');return}
   setIcon(true);
-  if(!S.done)dailyStarted();
+  if(!S.done){dailyStarted();freePlayed()}
   const tick=()=>{const t=au.currentTime;drawBars(t);$('tNow').textContent=fmt(t);if(t>=limit||au.paused||au.ended){stop();return}raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
@@ -2549,6 +2565,7 @@ function guess(o){
 }
 function skip(){S.guesses.push({k:'skip'});after(false)}
 function after(won){
+  freePlayed();
   stop();$('q').value='';S.chosen=null;hideSug();
   if(won||S.guesses.length>=6)finish(won);else{persist();render()}
 }
