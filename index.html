@@ -33,6 +33,7 @@ a{color:var(--blue)}
 .modes button{background:var(--black);color:var(--paper);font-size:19px;padding:0 20px}
 .modes button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
 .modes button:disabled{opacity:.5}
+.modes a{display:flex;align-items:center;min-height:44px;padding:0 20px;background:var(--black);color:var(--paper);font-size:19px;font-weight:700;text-decoration:none;white-space:nowrap}
 .tools button{background:none;color:#fff;padding:0 12px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-size:19px}
 
 #levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 4px}
@@ -162,6 +163,7 @@ form.shake{animation:sh .3s}
 .free th,.free td{padding:5px 0;text-align:right;border-bottom:2px solid var(--rule)}
 .free tr>:first-child{text-align:left}
 
+@media(max-width:1230px){.logo{height:96px}}@media(max-width:1015px){.logo{height:64px}}
 @media(max-width:820px){
  .top{grid-template-columns:auto 1fr;gap:10px;padding-block:12px}
  .top h1{grid-column:1/-1;justify-self:center}
@@ -176,7 +178,8 @@ form.shake{animation:sh .3s}
  #tapes.few{grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
  .ghost{top:260px}
 }
-@media(max-width:480px){#levels button{padding:8px 10px;align-content:flex-start}#levels b{font-size:22px;flex-basis:100%}#levels span{font-size:15px;line-height:1.2}#levels small{display:none}#art{width:88px;height:88px}#result h2{font-size:24px}.modes button{padding:0 15px}.tools button{padding:0 8px}}
+@media(max-width:480px){#levels button{padding:8px 10px;align-content:flex-start}#levels b{font-size:22px;flex-basis:100%}#levels span{font-size:15px;line-height:1.2}#levels small{display:none}#art{width:88px;height:88px}#result h2{font-size:24px}.modes button,.modes a{padding:0 15px}.tools button{padding:0 8px}}
+@media(max-width:540px){.top{grid-template-columns:minmax(0,1fr);gap:4px}.top h1{margin-bottom:6px}.modes,.tools{justify-self:center}}
 </style>
 <!-- Visitor counts: https://joshuajarden.goatcounter.com. No cookies. It skips downloaded copies and framed pages by itself. -->
 <script data-goatcounter="https://joshuajarden.goatcounter.com/count" data-goatcounter-settings='{"path":"/"}' async src="https://gc.zgo.at/count.js"></script>
@@ -197,7 +200,7 @@ form.shake{animation:sh .3s}
 <header class="top wrap">
   <h1><svg class="logo" viewBox="-74 -34 588 184" role="img" aria-label="Riffdle"><use href="#logo" x="-74" y="-34" width="588" height="184"/></svg></h1>
   <nav class="modes" aria-label="Game mode">
-    <button id="bDaily" aria-pressed="true">Daily</button><button id="bFree" aria-pressed="false">Unlimited</button>
+    <button id="bDaily" aria-pressed="true">Daily</button><button id="bFree" aria-pressed="false">Unlimited</button><a href="https://riffdle.work/lyric-central/">Lyric Central</a>
   </nav>
   <div class="tools">
     <button id="bStats">Stats</button>
@@ -2777,6 +2780,7 @@ $('bStats').addEventListener('click',()=>{
 // boot
 function start(data){
   if(data&&LEVELS[data.daily])S.daily=data.daily;
+  if(location.hash==='#unlimited')data={...data,mode:'free'}; // the Unlimited link on the Lyric Central page
   if(data&&data.mode==='free'){S.mode='free';$('bDaily').setAttribute('aria-pressed','false');$('bFree').setAttribute('aria-pressed','true')}
   newRound(data&&data.mode==='free'&&data.idx!=null?data:null);
   if(!store.seen){store.seen=true;save();modal(HELP)}
