@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riffdle Lyric Central</title>
+<meta name="description" content="Guess the rock or metal song from clues about it, or the band from its song titles.">
+<meta name="claude:search" content="Lyric Central is a Riffdle game: name a rock or metal song from six written clues about what it is about, uncovered one at a time on a blacked-out lyric sheet. A second game, Guess the band, uncovers six of one band's song titles, from lesser-known to biggest hit. Red gig poster look, handwriting, a shelf of band tapes. Like Heardle or Wordle, with words instead of music.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Covered+By+Your+Grace&family=New+Rocker&family=Sofia+Sans+Condensed:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b5121b;--deep:#8f0c14;--black:#141213;--paper:#f3efe6;--rule:#b9c4d6;--ink:#1a1718;--dim:#5e5757;--yellow:#ffd21f;--blue:#1c3f94;--green:#1c7a3c;--orange:#b34a00;--hand:"Covered By Your Grace","Comic Sans MS",cursive}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ink);font:500 18px/1.45 "Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;padding:0 16px;font-weight:700}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.poster{position:relative;overflow:clip;flex:1}
+.ghost{position:absolute;left:50%;top:190px;width:max(1500px,135vw);transform:translateX(-50%) rotate(-7deg);fill:var(--deep);pointer-events:none}
+.poster>.wrap{position:relative}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-block:18px 14px}
+.top h1{margin:0;line-height:0}
+.logo{height:128px;width:auto;fill:var(--paper);display:block}
+.modes,.tools{display:flex}
+.tools{justify-content:flex-end;gap:4px}
+.modes button{background:var(--black);color:var(--paper);font-size:19px;padding:0 20px}
+.modes button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+.modes button:disabled{opacity:.5}
+.modes a{display:flex;align-items:center;min-height:44px;padding:0 20px;background:var(--black);color:var(--paper);font-size:19px;font-weight:700;text-decoration:none;white-space:nowrap}
+.tools button{background:none;color:#fff;padding:0 12px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-size:19px}
+
+#levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 4px}
+#levels button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:9px 18px;background:var(--black);color:var(--paper);text-align:left}
+#levels b{font:400 25px/1.2 Anton,Impact,sans-serif}
+#levels span{font-size:19px}
+#levels small{flex-basis:100%;font-size:16px;font-weight:500;color:#cfc8c0}
+#levels:has(+#picks[hidden]){margin-bottom:18px}
+#levels button.done small{display:block;font-weight:700}
+#levels button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+#levels button[aria-pressed=true] small{color:var(--ink)}
+
+#picks{background:var(--black);color:var(--paper);margin:0 0 18px;padding:0 18px}
+#picks[open]{padding-bottom:16px}
+#picks summary{padding:11px 0;font-weight:700;font-size:19px;cursor:pointer}
+#picked{color:var(--yellow);font-weight:500}
+.pick{margin:0 0 16px;padding:0;border:0}
+.pick legend{padding:0;margin:0 0 6px;font-size:16px;color:#cfc8c0}
+.pick div{display:flex;gap:4px;flex-wrap:wrap}
+.pick button{padding:0 13px;background:#393335;color:#fff}
+.pick button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+
+.fb{background:var(--yellow);padding:16px 18px;margin:0 0 18px}
+.fb p{margin:0 0 10px;max-width:75ch}
+.fb label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--black);color:#fff;font-weight:700;cursor:pointer}
+.fb input{position:absolute;opacity:0;width:1px;height:1px}
+.fb input:focus-visible+small{outline:3px solid var(--blue)}
+.fb small{display:block;margin-top:8px;font-size:15px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(20px,2.6vw,36px);align-items:stretch;padding-bottom:44px}
+.deck{display:flex;flex-direction:column;background:var(--black);padding:clamp(10px,1.6vw,20px);box-shadow:12px 12px 0 #5d060c}
+.well{flex:1;display:grid;place-items:center;background:#060506;padding:clamp(6px,1.2vw,16px)}
+.tape{position:relative;width:100%;aspect-ratio:640/404}
+.tape>svg{position:absolute;inset:0;width:100%;height:100%}
+.reel{transform-box:fill-box;transform-origin:center}
+.playing .reel{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.label{position:absolute;left:8%;right:8%;top:8.5%;height:45%;display:flex;flex-direction:column}
+.label p{margin:0;font:clamp(20px,2.5vw,32px)/1 var(--hand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave{flex:1;display:flex;align-items:center;gap:1.5px;margin-top:4px}
+.wave i{flex:1;background:#c9c2b6}
+.wave i.u{background:var(--ink)}
+.wave i.p{background:var(--red)}
+.marks{position:relative;height:16px;font-size:14px;font-weight:700;color:var(--ink)}
+.marks span{position:absolute;top:0;transform:translateX(-100%);padding-right:2px;border-right:2px solid var(--ink);line-height:14px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:clamp(10px,1.4vw,16px)}
+.count{display:flex;align-items:baseline;gap:6px;color:#fff;font:26px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.count small{font:500 16px/1 "Sofia Sans Condensed",sans-serif;color:#cfc8c0}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:62px;background:linear-gradient(#fffdf8,#d9d3c8);border-bottom:7px solid #8d867b;font:25px/1 Anton,Impact,sans-serif;color:var(--ink)}
+.play:active:not(:disabled){border-bottom-width:2px;margin-top:5px;min-height:57px}
+.play:disabled{opacity:.45}
+
+.jcard{position:relative;display:flex;flex-direction:column;background:var(--paper);box-shadow:12px 12px 0 #5d060c;padding:0 clamp(14px,2vw,26px) 20px}
+.jhead{background:var(--blue);color:#fff;margin:0 calc(clamp(14px,2vw,26px)*-1);padding:12px clamp(14px,2vw,26px)}
+.sub{margin:0;font-size:18px;line-height:1.3}
+#msg{margin:0;font-weight:700;color:var(--red)}
+#msg:not(:empty){padding-top:8px}
+#rows{list-style:none;margin:4px 0 0;padding:0;flex:1;display:grid;grid-auto-rows:minmax(46px,1fr)}
+#rows li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:end;gap:10px;border-bottom:2px solid var(--rule);padding-bottom:3px}
+#rows em{font-style:normal;color:var(--dim);font-size:16px;font-weight:700}
+#rows span{font:27px/1.1 var(--hand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows small{font-size:15px;color:var(--dim)}
+#rows .skip span{color:var(--dim)}
+#rows .wrong span{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+#rows .artist small{color:var(--orange);font-weight:700}
+#rows .wrong small{color:var(--red);font-weight:700}
+#rows .right span{background:linear-gradient(transparent 12%,var(--yellow) 12% 92%,transparent 92%);justify-self:start;max-width:100%;padding:0 8px;margin-left:-8px}
+#rows .right small{color:var(--green);font-weight:700}
+#rows .now{border-bottom-color:var(--red)}
+#rows .now em,#rows .now small{color:var(--red);font-weight:700}
+#hint{margin:12px 0 0;align-self:flex-start;background:var(--yellow);padding:6px 14px;font-weight:700;transform:rotate(-1.2deg);box-shadow:2px 3px 0 #0003}
+#cover{width:112px;height:112px;margin-top:12px;overflow:hidden;background:#ccc4b8;border:3px solid var(--ink)}
+#coverImg{display:block;width:100%;height:100%;object-fit:cover;filter:blur(9px);transform:scale(1.2)}
+
+form{display:grid;gap:10px;margin-top:16px}
+.combo{position:relative}
+#q{width:100%;min-height:54px;padding:0 14px;border:3px solid var(--ink);border-radius:0;background:#fff;font-size:19px}
+#q::placeholder{color:var(--dim);opacity:1}
+#sug{position:absolute;left:0;right:0;bottom:calc(100% - 3px);margin:0;padding:0;list-style:none;background:#fff;border:3px solid var(--ink);max-height:310px;overflow-y:auto;z-index:5}
+#sug li{padding:9px 12px;cursor:pointer;font-size:18px;border-top:1px solid #ddd6ca}
+#sug li:first-child{border-top:0}
+#sug li[aria-selected=true],#sug li:hover{background:var(--yellow)}
+.acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.acts button{min-height:52px;font-size:20px}
+#skip{background:none;border:3px solid var(--ink)}
+#go{background:var(--red);color:#fff}
+.acts button:disabled,#q:disabled{opacity:.45}
+form.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:16px}
+#art{width:120px;height:120px;background:#ccc4b8;object-fit:cover}
+#result h2{margin:0;font:30px/1.1 Anton,Impact,sans-serif;overflow-wrap:anywhere}
+#result p{margin:3px 0}
+#verdict{font-weight:700;color:var(--red)}
+.racts{grid-column:1/-1;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.racts a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.racts button{background:var(--black);color:#fff}
+#next{background:var(--red)}
+#shareTxt{grid-column:1/-1;white-space:pre-wrap;background:#fff;padding:10px;margin:0;font:inherit}
+
+.shelf{background:var(--black);color:var(--paper);padding:24px 0 26px;border-top:10px solid #2b2628}
+.shelf h2{margin:0;font:clamp(28px,3vw,40px)/1.1 Anton,Impact,sans-serif}
+.shelf p{margin:4px 0 16px;color:#cfc8c0}
+#tapes{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,44px);grid-auto-columns:218px;gap:3px 8px;overflow-x:auto;padding:4px max(16px,calc((100vw - 1240px)/2 + 3vw)) 14px;scrollbar-color:#8d867b #2b2628}
+#tapes.few{grid-auto-flow:row;grid-template-rows:none;grid-auto-rows:44px;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr))}
+#tapes button{display:flex;align-items:center;gap:8px;padding:0 10px 0 0;text-align:left;background:var(--c);color:var(--f);box-shadow:inset 0 3px 0 #ffffff38,inset 0 -4px 0 #00000038;border-left:12px solid #0005}
+#tapes b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:9px;font-weight:400;font-size:19px;line-height:1.3}
+#tapes small{font-size:14px;font-weight:700}
+#tapes button:hover{transform:translateX(8px)}
+
+#modal{position:fixed;inset:0;background:#3d0307d9;display:grid;place-items:center;padding:16px;z-index:10}
+.card{position:relative;background:var(--paper);padding:0 24px 20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:12px 12px 0 var(--black)}
+.card h2{margin:0 -24px 16px;padding:14px 70px 14px 24px;background:var(--blue);color:#fff;font:30px/1.1 Anton,Impact,sans-serif}
+.card ul{padding-left:20px}.card li{margin:7px 0}
+#mx{position:absolute;top:8px;right:10px;width:44px;padding:0;background:none;color:#fff;font-size:22px;z-index:1}
+.card .fine{color:var(--dim);font-size:16px;margin:0}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 18px}
+.nums b{display:block;font:400 42px/1.1 Anton,Impact,sans-serif}
+.nums span{font-size:16px;color:var(--dim)}
+.dist div{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:16px}
+.dist em{font-style:normal;width:36px;text-align:right}
+.dist span{background:#d5cec2;padding:2px 8px;text-align:right;min-width:26px;font-weight:700}
+.dist span.hi{background:var(--red);color:#fff}
+.card h3{margin:20px 0 4px;font:24px/1.1 Anton,Impact,sans-serif;font-weight:400}
+.free{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.free th,.free td{padding:5px 0;text-align:right;border-bottom:2px solid var(--rule)}
+.free tr>:first-child{text-align:left}
+
+@media(max-width:1230px){.logo{height:96px}}@media(max-width:1015px){.logo{height:64px}}
+@media(max-width:820px){
+ .top{grid-template-columns:auto 1fr;gap:10px;padding-block:12px}
+ .top h1{grid-column:1/-1;justify-self:center}
+ .logo{height:80px}
+ .jhead{order:-3}#msg{order:-2}#hint{order:-2}#cover{order:-2}#form,#result{order:-1}
+ #sug{position:static;margin-top:-3px}
+ .stage{grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:34px}
+ .deck,.jcard{box-shadow:6px 6px 0 #5d060c}
+ #rows{grid-auto-rows:42px}
+ #rows span{font-size:24px}
+ #tapes{grid-template-rows:repeat(6,44px);grid-auto-columns:190px}
+ #tapes.few{grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .ghost{top:260px}
+}
+@media(max-width:480px){#levels button{padding:8px 10px;align-content:flex-start}#levels b{font-size:22px;flex-basis:100%}#levels span{font-size:15px;line-height:1.2}#levels small{display:none}#art{width:88px;height:88px}#result h2{font-size:24px}.modes button,.modes a{padding:0 15px}.tools button{padding:0 8px}}
+@media(max-width:540px){.top{grid-template-columns:minmax(0,1fr);gap:4px}.top h1{margin-bottom:6px}.modes,.tools{justify-self:center}}
+
+/* Lyric Central */
+.modes a,.modes b{display:flex;align-items:center;min-height:44px;padding:0 20px;font-size:19px;font-weight:700;background:var(--black);color:var(--paper);text-decoration:none;white-space:nowrap}
+.modes b{background:var(--yellow);color:var(--ink)}
+#levels{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.sheet{flex:1;display:flex;flex-direction:column;background:var(--paper);padding:0 clamp(14px,2vw,28px) 16px}
+.shead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 calc(clamp(14px,2vw,28px)*-1);padding:10px clamp(14px,2vw,28px);background:var(--red);color:#fff;border-bottom:8px solid var(--yellow)}
+.shead h2{margin:0;font:400 clamp(26px,3vw,38px)/1.1 Anton,Impact,sans-serif}
+.shead span{font-weight:700}
+#clues{list-style:none;margin:6px 0 0;padding:0;flex:1;display:grid;grid-auto-rows:minmax(64px,auto)}
+#clues li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;border-bottom:2px solid var(--rule);padding:8px 0}
+#clues li:last-child{border:0}
+#clues em{font-style:normal;font-size:16px;font-weight:700;color:var(--dim)}
+#clues p{margin:0;font:clamp(23px,2vw,27px)/1.12 var(--hand)}
+#clues .new em{color:var(--red)}
+#clues .new p{animation:ink .5s ease-out}
+@keyframes ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#clues i{display:block;height:17px;background:var(--black);clip-path:polygon(0 12%,30% 0,62% 9%,100% 2%,99% 90%,70% 100%,34% 91%,1% 98%)}
+#clues i+i{margin-top:6px}
+#result{display:block}
+.rt p{margin:3px 0}
+.racts{margin-top:14px}
+#next{background:var(--red)}
+#clues.titles p{font-size:clamp(28px,2.6vw,34px)}
+@media(max-width:820px){
+ .top{grid-template-columns:minmax(0,1fr)}
+ .modes,.tools{justify-self:center}
+ .modes a,.modes b{padding:0 15px}
+ #clues{grid-auto-rows:auto}
+ #clues i+i{display:none}
+}
+</style>
+<!-- Visitor counts, same account as the main page. No cookies. -->
+<script data-goatcounter="https://joshuajarden.goatcounter.com/count" data-goatcounter-settings='{"path":"/lyric-central"}' async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo" viewBox="-74 -34 588 184">
+<path d="M8 12-46-22 28 4V84L18 128 8 100-70 132 8 82ZM28 4 68 16 76 38 46 56 98 122 60 102 28 60V44L42 44 56 35 53 27 28 20Z"/>
+<path d="M98 16 108-12 118 16V84L108 120 98 84Z"/>
+<path d="M136 12 128-10 156 4 200-4 184 20 156 22V42L184 38 174 56 156 58V84L146 122 136 84Z"/>
+<path d="M212 8 220-32 232 4 278-4 262 20 232 22V42L262 38 252 56 232 58V90L222 148 212 90Z"/>
+<path d="M290 12 280-10 310 4 346 18 358 48 346 80 310 98 300 122 290 90ZM310 22V78L330 68 338 48 330 30Z" fill-rule="evenodd"/>
+<path d="M370 16 380-12 390 16V78L424 72 412 98 390 98 380 122 370 88Z"/>
+<path d="M430 10 420-8 450 4 510-24 474 22 450 22V41L482 38 472 56 450 58V80L512 132 444 100 440 122 430 90Z"/>
+</symbol></defs></svg>
+<div class="poster">
+<svg class="ghost" viewBox="-74 -34 588 184" aria-hidden="true"><use href="#logo" x="-74" y="-34" width="588" height="184"/></svg>
+<header class="top wrap">
+  <h1><svg class="logo" viewBox="-74 -34 588 184" role="img" aria-label="Riffdle"><use href="#logo" x="-74" y="-34" width="588" height="184"/></svg></h1>
+  <nav class="modes" aria-label="Riffdle games">
+    <a href="/">Daily</a><a href="/#unlimited">Unlimited</a><b aria-current="page">Lyric Central</b>
+  </nav>
+  <div class="tools"><button id="bHelp">How to play</button></div>
+</header>
+
+<main class="wrap">
+<div id="levels" role="group" aria-label="Lyric Central game">
+  <button id="mGuess" aria-pressed="true"><b>Guess the song</b><small>Six clues about what it says. No music.</small></button>
+  <button id="mBand" aria-pressed="false"><b>Guess the band</b><small>Six of its song titles. No music.</small></button>
+</div>
+
+<div class="stage" id="gStage">
+<section class="deck" aria-label="Clues">
+  <div class="sheet">
+    <div class="shead"><h2 id="sheetH"></h2><span id="tape"></span></div>
+    <ol id="clues" aria-live="polite"></ol>
+  </div>
+</section>
+<section class="jcard" aria-label="Your guesses">
+  <div class="jhead"><p class="sub" id="sub"></p></div>
+  <p id="msg" role="status"></p>
+  <ol id="rows"></ol>
+  <form id="form" autocomplete="off">
+    <div class="combo">
+      <input id="q" type="text" placeholder="Know it? Search band or song" aria-label="Your guess" role="combobox" aria-controls="sug" aria-expanded="false">
+      <ul id="sug" role="listbox" hidden></ul>
+    </div>
+    <div class="acts"><button type="button" id="skip">Next clue</button><button type="submit" id="go">Submit</button></div>
+  </form>
+  <div id="result" hidden>
+    <div class="rt"><p id="verdict"></p><h2 id="rTitle"></h2><p id="rArtist"></p></div>
+    <div class="racts"><button id="next">Next song</button><button id="share">Copy result</button></div>
+    <pre id="shareTxt" hidden></pre>
+  </div>
+</section>
+</div>
+
+</main>
+</div>
+
+<section class="shelf" id="shelf" aria-labelledby="shelfH">
+  <div class="wrap"><h2 id="shelfH"></h2><p id="shelfP"></p></div>
+  <div id="tapes"></div>
+</section>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-label="How to play"><div class="card"><button id="mx" aria-label="Close">✕</button><div>
+<h2>How to play</h2>
+<p><b>Guess the song.</b> You start with one clue about what a song is about. Each wrong guess, or a tap on Next clue, uncovers another. The clues get easier, and you have six guesses.</p>
+<p><b>Guess the band.</b> You start with one of the band's lesser-known songs. Each wrong guess, or a tap on Next title, uncovers a bigger one. The last title is its biggest hit.</p>
+<p class="fine">The clues are our own descriptions, not quotes from the lyrics. There are 100 songs and 144 bands.</p>
+</div></div></div>
+<script>
+{
+const SONGS=[
+["Earshot", "Fall Apart"],
+["Earshot", "Someone"],
+["P.O.D.", "Youth of the Nation"],
+["Drowning Pool", "Bodies"],
+["Earshot", "Tounge-Tied"],
+["Linkin Park", "One Step Closer"],
+["Linkin Park", "Somewhere I Belong"],
+["Earshot", "Wait"],
+["Godsmack", "I Stand Alone"],
+["Sevendust", "Denial"],
+["Flyleaf", "I'm So Sick"],
+["Escape the Fate", "This War Is Ours (The Guillotine II)"],
+["Cold", "Suffocate"],
+["Black Veil Brides", "In The End"],
+["P.O.D.", "Beautiful"],
+["P.O.D.", "Boom"],
+["Fit For A King", "God of Fire"],
+["Five Finger Death Punch", "I Refuse"],
+["Five Finger Death Punch", "Eye Of The Storm"],
+["Pantera", "10's"],
+["Godsmack", "When Legends Rise"],
+["Godsmack", "Cryin' Like A Bitch!!"],
+["Godsmack", "Bulletproof"],
+["TOOL", "Pneuma"],
+["August Burns Red", "Wrecking Ball"],
+["TOOL", "Jambi"],
+["Papa Roach", "Between Angels And Insects"],
+["TOOL", "Forty Six & 2"],
+["August Burns Red", "Ancestry"],
+["Metallica", "Dyers Eve"],
+["Papa Roach", "Dead Cell"],
+["Papa Roach", "Infest"],
+["Fit For A King", "Breaking the Mirror"],
+["Sepultura", "Dead Embryonic Cells"],
+["Demon Hunter", "Collapsing"],
+["Five Finger Death Punch", "Pick Up Behind You"],
+["Fit For A King", "Between Us"],
+["Demon Hunter", "Peace"],
+["Wolves At The Gate", "Dead Man"],
+["Five Finger Death Punch", "Brighter Side of Grey"],
+["Five Finger Death Punch", "All I Know"],
+["Five Finger Death Punch", "Death Punch Therapy (Bonus)"],
+["Five Finger Death Punch", "Can't Heal You"],
+["Five Finger Death Punch", "Ashes"],
+["Demon Hunter", "My Heartstrings Come Undone"],
+["August Burns Red", "Thirty and Seven"],
+["Limp Bizkit", "My Way"],
+["TOOL", "Sober"],
+["Five Finger Death Punch", "M.I.N.E (End This Way)"],
+["Five Finger Death Punch", "The End"],
+["August Burns Red", "Fault Line"],
+["Killswitch Engage", "My Last Serenade"],
+["The Amity Affliction", "Death's Hand"],
+["Chevelle", "Send the Pain Below"],
+["Whitechapel", "Hickory Creek"],
+["All That Remains", "The Waiting One"],
+["Asking Alexandria", "The Black"],
+["Five Finger Death Punch", "Blood And Tar"],
+["Fit For A King", "No Tomorrow"],
+["Parkway Drive", "Wild Eyes"],
+["The Amity Affliction", "Drag the Lake"],
+["The Amity Affliction", "I See Dead People"],
+["The Amity Affliction", "All That I Remember"],
+["The Amity Affliction", "Like Love"],
+["The Amity Affliction", "Pittsburgh"],
+["Fit For A King", "Vendetta"],
+["Avenged Sevenfold", "Coming Home"],
+["Avenged Sevenfold", "Acid Rain"],
+["Five Finger Death Punch", "Wash It All Away"],
+["Ice Nine Kills", "A Grave Mistake"],
+["I Prevail", "Rain"],
+["Volbeat", "Seal The Deal"],
+["Killswitch Engage", "In Due Time"],
+["Killswitch Engage", "Holy Diver"],
+["Iron Maiden", "The Trooper"],
+["Dio", "Holy Diver"],
+["The Devil Wears Prada", "Dez Moines"],
+["The Devil Wears Prada", "Ritual"],
+["Fit For A King", "When Everything Means Nothing"],
+["Fit For A King", "Begin The Sacrifice"],
+["Killswitch Engage", "Rose of Sharyn"],
+["Avenged Sevenfold", "So Far Away"],
+["Ice Nine Kills", "The Great Unknown"],
+["Parkway Drive", "Ground Zero"],
+["Iron Maiden", "Where Eagles Dare"],
+["Iron Maiden", "Flight of Icarus"],
+["Parkway Drive", "The Void"],
+["I Prevail", "Blank Space"],
+["I Prevail", "Scars"],
+["TOOL", "The Pot"],
+["TOOL", "Schism"],
+["Flyleaf", "All Around Me"],
+["Killswitch Engage", "Always"],
+["August Burns Red", "Chop Suey!"],
+["Parkway Drive", "Glitch"],
+["Parkway Drive", "Prey"],
+["Parkway Drive", "Carrion"],
+["Killswitch Engage", "Still Beats Your Name"],
+["Killswitch Engage", "For You"],
+["Killswitch Engage", "Unbroken"],
+["Killswitch Engage", "My Curse"],
+["Killswitch Engage", "The Arms of Sorrow"],
+["I Prevail", "There’s Fear In Letting Go"],
+["I Prevail", "Bow Down"],
+["I Prevail", "Violent Nature"],
+["Killswitch Engage", "This Is Absolution"],
+["Killswitch Engage", "I Believe"],
+["Killswitch Engage", "This Fire"],
+["I Prevail", "Rise Above It"],
+["I Prevail", "Gasoline"],
+["TOOL", "Parabola"],
+["TOOL", "Parabol"],
+["Metallica", "Creeping Death"],
+["The Devil Wears Prada", "For You"],
+["The Devil Wears Prada", "Sacrifice"],
+["The Devil Wears Prada", "Broken"],
+["The Devil Wears Prada", "Noise"],
+["The Devil Wears Prada", "Watchtower"],
+["I Prevail", "Hurricane"],
+["Parkway Drive", "Like Napalm"],
+["Demon Hunter", "Fading Away"],
+["Five Finger Death Punch", "Battle Born"],
+["Metallica", "Battery"],
+["Ice Nine Kills", "SAVAGES"],
+["Ice Nine Kills", "The American Nightmare"],
+["Architects", "Seeing Red"],
+["Metallica", "Nothing Else Matters"],
+["Metallica", "Moth Into Flame"],
+["Metallica", "The Unforgiven"],
+["Metallica", "...And Justice For All"],
+["We Came As Romans", "Glad You Came"],
+["Apocalyptica", "I Don't Care"],
+["Quiet Riot", "Cum on Feel the Noize"],
+["Stone Sour", "Hesitate"],
+["Avenged Sevenfold", "Hail to the King"],
+["Killswitch Engage", "The End of Heartache"],
+["Metallica", "Now That We're Dead"],
+["Demon Hunter", "Artificial Light"],
+["Slipknot", "The Devil in I"],
+["Metallica", "Sad But True"],
+["Metallica", "Seek & Destroy"],
+["Metallica", "Leper Messiah"],
+["Metallica", "Harvester Of Sorrow"],
+["Metallica", "Whiplash"],
+["Metallica", "Master Of Puppets"],
+["Metallica", "Fuel"],
+["All That Remains", "What If I Was Nothing"],
+["Killswitch Engage", "Daylight Dies"],
+["Demon Hunter", "The Heart of a Graveyard"],
+["Demon Hunter", "On My Side"],
+["Demon Hunter", "Dead Flowers"],
+["Mötley Crüe", "Kickstart My Heart"],
+["Limp Bizkit", "Rollin' (Air Raid Vehicle)"],
+["Metallica", "Ride The Lightning"],
+["Metallica", "Blackened"],
+["Korn", "Blind"],
+["Korn", "Y'all Want a Single"],
+["Korn", "Twisted Transistor"],
+["Limp Bizkit", "I'm Broke"],
+["Limp Bizkit", "Hot Dog"],
+["Limp Bizkit", "Nookie"],
+["Slipknot", "Eyeless"],
+["Bullet For My Valentine", "All These Things I Hate (Revolve Around Me)"],
+["Bullet For My Valentine", "Tears Don't Fall"],
+["Metallica", "One"],
+["Trivium", "Pull Harder on the Strings of Your Martyr"],
+["Trivium", "Dying in Your Arms"],
+["Metallica", "For Whom The Bell Tolls"],
+["Cold", "Gone Away (A Song For Starr)"],
+["Disturbed", "Sons of Plunder"],
+["Limp Bizkit", "My Generation"],
+["Demon Hunter", "I Will Fail You"],
+["The Devil Wears Prada", "Chemical"],
+["The Devil Wears Prada", "Salt"],
+["Trivium", "Other Worlds"],
+["Trivium", "Until the World Goes Cold"],
+["Trivium", "The Heart from Your Hate"],
+["Trivium", "Beyond Oblivion"],
+["Trivium", "The Sin and the Sentence"],
+["Disturbed", "Another Way to Die"],
+["Disturbed", "Inside the Fire"],
+["Disturbed", "Stricken"],
+["Disturbed", "The Vengeful One"],
+["Five Finger Death Punch", "Stranger Than Fiction"],
+["In This Moment", "Whore"],
+["Static-X", "The Only"],
+["Five Finger Death Punch", "Let This Go"],
+["Five Finger Death Punch", "Scar Tissue"],
+["Five Finger Death Punch", "Anywhere But Here (Maria Brink Version)"],
+["Disturbed", "The Animal"],
+["HELLYEAH", "Love Falls"],
+["Disturbed", "Stupify"],
+["Five Finger Death Punch", "The Devil's Own"],
+["Demon Hunter", "I Am a Stone"],
+["Metallica", "Enter Sandman"],
+["Slipknot", "Wait and Bleed"],
+["Slipknot", "Unsainted"],
+["HELLYEAH", "Hush"],
+["Disturbed", "A Reason to Fight"],
+["Disturbed", "The Light"],
+["Five Finger Death Punch", "Menace"],
+["Five Finger Death Punch", "I Apologize"],
+["Five Finger Death Punch", "Cold"],
+["Slipknot", "Nero Forte"],
+["Five Finger Death Punch", "Hell to Pay"],
+["Five Finger Death Punch", "Never Enough"],
+["Five Finger Death Punch", "Leave It All Behind"],
+["Five Finger Death Punch", "Darkness Settles In"],
+["Korn", "Coming Undone"],
+["Megadeth", "We’ll Be Back"],
+["Slipknot", "Before I Forget"],
+["Linkin Park", "Faint"],
+["Stone Sour", "Song #3"],
+["Five Finger Death Punch", "Far From Home"],
+["Disturbed", "Down with the Sickness"],
+["Stone Sour", "Bother"],
+["Stone Sour", "Say You'll Haunt Me"],
+["Stone Sour", "Absolute Zero"],
+["Stone Sour", "Tired"],
+["Stone Sour", "Through Glass"],
+["Five Finger Death Punch", "Walk Away"],
+["Five Finger Death Punch", "My Nemesis"],
+["Linkin Park", "Don't Stay"],
+["Five Finger Death Punch", "Meet the Monster"],
+["Five Finger Death Punch", "The Pride"],
+["Five Finger Death Punch", "Bottom of The Top"],
+["Five Finger Death Punch", "Living The Dream"],
+["Slipknot", "Psychosocial"],
+["Five Finger Death Punch", "Boots and Blood"],
+["Slipknot", "Sulfur"],
+["Slipknot", "Killpop"],
+["Slipknot", "Sarcastrophe"],
+["Slipknot", "Duality"],
+["Five Finger Death Punch", "A Place to Die"],
+["Five Finger Death Punch", "Salvation"],
+["Five Finger Death Punch", "No Sudden Movement"],
+["Five Finger Death Punch", "White Knuckles"],
+["Five Finger Death Punch", "Death Before Dishonor"],
+["Five Finger Death Punch", "Inside Out"],
+["Five Finger Death Punch", "The Bleeding"],
+["Five Finger Death Punch", "Coming Down"],
+["Five Finger Death Punch", "Bulletproof"],
+["Five Finger Death Punch", "War Is the Answer"],
+["Five Finger Death Punch", "Rock Bottom"],
+["Slipknot", "Custer"],
+["Ozzy Osbourne", "Let Me Hear You Scream"],
+["Limp Bizkit", "Break Stuff"],
+["Five Finger Death Punch", "Generation Dead"],
+["Five Finger Death Punch", "Save Your Breath"],
+["Disturbed", "The Game"],
+["Five Finger Death Punch", "100 Ways to Hate"],
+["Five Finger Death Punch", "Ain't My Last Dance"],
+["Five Finger Death Punch", "Dot Your Eyes"],
+["Five Finger Death Punch", "Anywhere But Here"],
+["Five Finger Death Punch", "Top of the World"],
+["Sleep Token", "The Summoning"],
+["Five Finger Death Punch", "Lift Me Up"],
+["Slipknot", "Snuff"],
+["Five Finger Death Punch", "F8"],
+["Five Finger Death Punch", "Weight Beneath My Sin"],
+["Five Finger Death Punch", "My Own Hell"],
+["Five Finger Death Punch", "Mama Said Knock You Out"],
+["Five Finger Death Punch", "Cradle to the Grave"],
+["Five Finger Death Punch", "House of the Rising Sun"],
+["Five Finger Death Punch", "Got Your Six"],
+["Five Finger Death Punch", "Bloody"],
+["Five Finger Death Punch", "This Is War"],
+["Five Finger Death Punch", "If I Fall"],
+["Five Finger Death Punch", "Here To Die"],
+["Five Finger Death Punch", "It Doesn't Matter"],
+["Five Finger Death Punch", "Sham Pain"],
+["Five Finger Death Punch", "Gold Gutter"],
+["Five Finger Death Punch", "The Way of the Fist"],
+["Five Finger Death Punch", "Burn MF"],
+["Five Finger Death Punch", "Fake"],
+["Five Finger Death Punch", "AfterLife"],
+["Five Finger Death Punch", "Welcome To The Circus"],
+["Five Finger Death Punch", "Full Circle"],
+["Five Finger Death Punch", "Falling In Hate"],
+["Five Finger Death Punch", "Burn It Down"],
+["Five Finger Death Punch", "Jekyll and Hyde"],
+["Five Finger Death Punch", "A Little Bit Off"],
+["Static-X", "Push It"],
+["Five Finger Death Punch", "Remember Everything"],
+["Five Finger Death Punch", "Crossing Over"],
+["Five Finger Death Punch", "Gone Away"],
+["Five Finger Death Punch", "No One Gets Left Behind"],
+["Five Finger Death Punch", "Hard To See"],
+["Five Finger Death Punch", "Dying Breed"],
+["Five Finger Death Punch", "Wrong Side of Heaven"],
+["Five Finger Death Punch", "Bad Company"],
+["Five Finger Death Punch", "Under and Over It"],
+["Megadeth", "Peace Sells"],
+["Megadeth", "Duke Nukem"],
+["Rammstein", "Sonne"],
+["Ozzy Osbourne", "No More Tears"],
+["Rammstein", "Deutschland"],
+["Limp Bizkit", "Behind Blue Eyes"],
+["SiM", "The Rumbling"],
+["SiM", "Under the Tree"],
+["Black Sabbath", "Iron Man"],
+["Linkin Park", "Bleed It Out"],
+["Disturbed", "The Sound of Silence"],
+["Thousand Foot Krutch", "E For Extinction"],
+["Breaking Benjamin", "Through The White"],
+["Crossfade", "Lay Me Down"],
+["Crossfade", "Breathing Slowly"],
+["Linkin Park", "What I've Done"],
+["Papa Roach", "Help"],
+["Red", "Never Be The Same"],
+["Thousand Foot Krutch", "This Is A Call"],
+["Red", "Best Is Yet To Come"],
+["Thousand Foot Krutch", "Bring Me To Life"],
+["Skillet", "Scream"],
+["NOTHING MORE", "Fade In / Fade Out"],
+["Thousand Foot Krutch", "Welcome To The Masquerade"],
+["Thousand Foot Krutch", "Fly On the Wall"],
+["Thousand Foot Krutch", "The Part That Hurts The Most (Is Me)"],
+["Three Days Grace", "Neurotic"],
+["Thousand Foot Krutch", "Let the Sparks Fly"],
+["Thousand Foot Krutch", "War of Change"],
+["Crossfade", "No Giving Up"],
+["Crossfade", "The Unknown"],
+["Crossfade", "Already Gone"],
+["A Day To Remember", "Mr. Highway's Thinking About The End"],
+["Papa Roach", "See U in Hell (from the Netflix Series \"Devil May Cry\")"],
+["Evans Blue", "Destroy The Obvious"],
+["Three Days Grace", "The High Road"],
+["Three Days Grace", "Lost in You"],
+["Crossfade", "So Far Away"],
+["Crossfade", "Cold"],
+["Crossfade", "Colors"],
+["NOTHING MORE", "FREEFALL"],
+["NOTHING MORE", "Go To War"],
+["Thousand Foot Krutch", "So Far Gone"],
+["Thousand Foot Krutch", "I Get Wicked"],
+["Thousand Foot Krutch", "The End Is Where We Begin"],
+["Thousand Foot Krutch", "Light Up the Sky"],
+["Thousand Foot Krutch", "We Are"],
+["NOTHING MORE", "I'll Be OK"],
+["Breaking Benjamin", "Blood"],
+["Breaking Benjamin", "The Dark of You"],
+["Thousand Foot Krutch", "Breathe You In"],
+["Godsmack", "Under Your Scars"],
+["Red", "Lie To Me (Denial)"],
+["Red", "Faceless"],
+["Red", "Hide"],
+["Red", "Let It Burn"],
+["Papa Roach", "Scars"],
+["Papa Roach", "Kill The Noise"],
+["Evans Blue", "Beyond The Stars"],
+["Red", "Lost"],
+["Thousand Foot Krutch", "Be Somebody"],
+["Papa Roach", "Even If It Kills Me"],
+["Papa Roach", "Wake Up Calling"],
+["Breaking Benjamin", "Ashes of Eden"],
+["Three Days Grace", "Gone Forever"],
+["Breaking Benjamin", "Awaken"],
+["Breaking Benjamin", "Red Cold River"],
+["Breaking Benjamin", "Feed the Wolf"],
+["Breaking Benjamin", "Tourniquet"],
+["Three Days Grace", "Chalk Outline"],
+["Three Days Grace", "Painkiller"],
+["Three Days Grace", "Human Race"],
+["Three Days Grace", "I Am Machine"],
+["Evans Blue", "Say It"],
+["Evans Blue", "A Cross and a Girl Named Blessed"],
+["Rev Theory", "Hell Yeah"],
+["Three Days Grace", "Home"],
+["Three Days Grace", "World so Cold"],
+["Seether", "Careless Whisper"],
+["Red", "Break Me Down"],
+["Red", "Pieces"],
+["Red", "Already Over"],
+["Red", "Let Go"],
+["Red", "Breathe Into Me"],
+["Breaking Benjamin", "Never Again"],
+["Red", "The War We Made"],
+["Seether", "Fine Again"],
+["Three Days Grace", "Just Like You"],
+["Skillet", "Feel Invincible"],
+["Skillet", "The Resistance"],
+["Egypt Central", "You Make Me Sick"],
+["Egypt Central", "Different"],
+["Evans Blue", "Cold (But I'm Still Here)"],
+["Breaking Benjamin", "Crawl"],
+["Breaking Benjamin", "I Will Not Bow"],
+["Breaking Benjamin", "Fade Away"],
+["Three Days Grace", "Let It Die"],
+["Three Days Grace", "Never Too Late"],
+["Three Days Grace", "It's All Over"],
+["Three Days Grace", "Pain"],
+["Breaking Benjamin", "Dear Agony"],
+["Alice In Chains", "Rooster"],
+["Evanescence", "Going Under"],
+["Evanescence", "My Heart Is Broken"],
+["Evanescence", "Call Me When You're Sober"],
+["Skillet", "Comatose"],
+["Breaking Benjamin", "The Diary of Jane"],
+["Evanescence", "My Last Breath"],
+["Evanescence", "Everybody's Fool"],
+["Trapt", "Headstrong"],
+["Seether", "Keep The Dogs At Bay"],
+["Red", "Feed The Machine"],
+["Skillet", "Hero"],
+["Thousand Foot Krutch", "Courtesy Call"],
+["Skillet", "Whispers in the Dark"],
+["Evanescence", "Lithium"],
+["Staind", "It's Been Awhile"],
+["Breaking Benjamin", "Failure"],
+["Evanescence", "Tourniquet"],
+["Egypt Central", "Over Soon"],
+["A Day To Remember", "End Of Me"],
+["Three Days Grace", "Break"],
+["Van Halen", "Panama"],
+["Evans Blue", "This Time It's Different"],
+["Breaking Benjamin", "Topless"],
+["Breaking Benjamin", "Until The End"],
+["Breaking Benjamin", "You"],
+["Breaking Benjamin", "Evil Angel"],
+["Breaking Benjamin", "Dance With The Devil"],
+["Evans Blue", "Erase My Scars"],
+["Skillet", "Monster"],
+["Breaking Benjamin", "Breath"],
+["Three Days Grace", "Riot"],
+["Seether", "Truth"],
+["NOTHING MORE", "Jenny"],
+["Seether", "Save Today"],
+["Three Days Grace", "I Hate Everything About You"],
+["Three Days Grace", "Over and Over"],
+["Egypt Central", "Over and Under"],
+["Sixx:A.M.", "This Is Gonna Hurt"],
+["Sixx:A.M.", "Stars"],
+["Seether", "Words As Weapons"],
+["Three Days Grace", "Animal I Have Become"],
+["Adelitas Way", "Invincible"],
+["Evanescence", "Bring Me To Life"],
+["Soundgarden", "Black Hole Sun"],
+["Linkin Park", "The Catalyst"],
+["Survive Said The Prophet", "Paradox"],
+["Thousand Foot Krutch", "Take It Out On Me"],
+["Thousand Foot Krutch", "Untraveled Road"],
+["Three Days Grace", "The Mountain"],
+["Crossfade", "Starless"],
+["Trapt", "Stand Up"],
+["3 Doors Down", "Changes"],
+["Earshot", "Again"],
+["Papa Roach", "Forever"],
+["Smile Empty Soul", "Bottom of a Bottle"],
+["Crossfade", "The Deep End"],
+["Three Days Grace", "Fallen Angel"],
+["Three Days Grace", "Kill Me Fast"],
+["Breaking Benjamin", "So Cold"],
+["Seether", "Broken"],
+["Seether", "Like Suicide"],
+["Seether", "Fake It"],
+["Seether", "Breakdown"],
+["Staind", "Outside"],
+["Daughtry", "It's Not Over"],
+["Evanescence", "My Immortal"],
+["Creed", "One Last Breath"],
+["Shinedown", "Call Me"],
+["Creed", "Rain"],
+["3 Doors Down", "Kryptonite"],
+["Shinedown", "Second Chance"],
+["3 Doors Down", "Believer"],
+["Shinedown", "45"],
+["Architects", "Animals"],
+["Creed", "Bullets"],
+["Chevelle", "The Red"],
+["Bullet For My Valentine", "Your Betrayal"],
+["Disturbed", "The Night"],
+["Flyleaf", "Fire Fire"],
+["Shinedown", "Adrenaline"],
+["Bullet For My Valentine", "Hearts Burst into Fire"],
+["Flyleaf", "Arise"],
+["Chevelle", "Closure"],
+["Rise Against", "Savior"],
+["Shinedown", "Sound of Madness"],
+["Breaking Benjamin", "Angels Fall"],
+["Linkin Park", "Heavy Is the Crown"],
+["Parkway Drive", "Vice Grip"],
+["Creed", "On My Sleeve"],
+["Foo Fighters", "Everlong"],
+["Pop Evil", "Torn to Pieces"],
+["Creed", "What If"],
+["Parkway Drive", "Sleepwalker"],
+["Shinedown", "Diamond Eyes (Boom-Lay Boom-Lay Boom)"],
+["Airbourne", "Ready To Rock"],
+["Five Finger Death Punch", "The Tragic Truth"],
+["Shinedown", "A Symptom Of Being Human"],
+["Chevelle", "Jars"],
+["Creed", "Higher"],
+["Parkway Drive", "Crushed"],
+["Shinedown", "Simple Man"],
+["Shinedown", "MONSTERS"],
+["Shinedown", "Bully"],
+["Shinedown", "GET UP"],
+["Shinedown", "If You Only Knew"],
+["Shinedown", "Enemies"],
+["Shinedown", "How Did You Love"],
+["Shinedown", "Cut the Cord"],
+["Shinedown", "Young Again"],
+["Shinedown", "Three Six Five"],
+["Shinedown", "Safe And Sound"],
+["Shinedown", "Searchlight"],
+["Shinedown", "Killing Fields"],
+["Shinedown", "Daylight"],
+["Shinedown", "Dead Don’t Die"],
+["Shinedown", "America Burning"],
+["Shinedown", "Planet Zero"],
+["Shinedown", "Dysfunctional You"],
+["Shinedown", "No Sleep Tonight"],
+["Shinedown", "Dance, Kid, Dance"],
+["Shinedown", "KILL YOUR CONSCIENCE"],
+["Shinedown", "ATTENTION ATTENTION"],
+["Shinedown", "No More Love"],
+["Shinedown", "Lost in the Crowd"],
+["Shinedown", "Left Out"],
+["Shinedown", "Fly from the Inside"],
+["Shinedown", "BLACK SOUL"],
+["Shinedown", "DEVIL"],
+["Shinedown", "Heroes"],
+["Shinedown", "Save Me"],
+["Shinedown", "I Own You"],
+["Shinedown", "Cyanide Sweet Tooth Suicide"],
+["Shinedown", "Cry for Help"],
+["Shinedown", "Devour"],
+["Creed", "Ode"],
+["Creed", "Fear"],
+["Creed", "Say I"],
+["Creed", "Faceless Man"],
+["Creed", "Never Die"],
+["Creed", "Pity For A Dime"],
+["Creed", "My Own Prison"],
+["Creed", "The Song You Sing"],
+["Creed", "Good Fight"],
+["Creed", "Time"],
+["Creed", "Full Circle"],
+["Creed", "One"],
+["Creed", "Wash Away Those Years"],
+["Creed", "With Arms Wide Open"],
+["Creed", "Away In Silence"],
+["Creed", "Suddenly"],
+["Creed", "A Thousand Faces"],
+["Creed", "Bread Of Shame"],
+["Creed", "Overcome"],
+["Creed", "Hide"],
+["Creed", "Stand Here With Me"],
+["Creed", "My Sacrifice"],
+["Creed", "Freedom Fighter"],
+["Creed", "Beautiful"],
+["Creed", "Are You Ready?"],
+["3 Doors Down", "Here Without You"],
+["3 Doors Down", "When I'm Gone"],
+["3 Doors Down", "It's Not My Time"],
+["3 Doors Down", "Be Like That"],
+["3 Doors Down", "Loser"],
+["3 Doors Down", "Let Me Go"],
+["3 Doors Down", "Away From The Sun"],
+["3 Doors Down", "The Road I'm On"],
+["3 Doors Down", "Let Me Be Myself"],
+["3 Doors Down", "Citizen/Soldier"],
+["3 Doors Down", "When You're Young"],
+["3 Doors Down", "Landing In London"],
+["3 Doors Down", "In The Dark"],
+["3 Doors Down", "Back To Me"],
+["Breaking Benjamin", "Blow Me Away"],
+["Breaking Benjamin", "Had Enough"],
+["Breaking Benjamin", "Give Me A Sign"],
+["Avenged Sevenfold", "Nightmare"],
+["Sleep Token", "Take Me Back To Eden"],
+["Sleep Token", "Caramel"],
+["Sleep Token", "Granite"],
+["Sleep Token", "Alkaline"],
+["Sleep Token", "Rain"],
+["Sleep Token", "Chokehold"],
+["Metallica", "Whiskey In The Jar"],
+["Metallica", "Fade To Black"],
+["Metallica", "Wherever I May Roam"],
+["Daughtry", "Home"],
+["Daughtry", "Waiting for Superman"],
+["Daughtry", "What About Now"],
+["Daughtry", "Life After You"],
+["Daughtry", "Feels Like Tonight"],
+["Daughtry", "Separate Ways (Worlds Apart)"],
+["Papa Roach", "Last Resort"],
+["Papa Roach", "Getting Away With Murder"],
+["Papa Roach", "Born For Greatness"],
+["Papa Roach", "Falling Apart"],
+["Papa Roach", "Leave a Light On (Talk Away The Dark)"],
+["Motionless In White", "Another Life"],
+["Motionless In White", "Voices"],
+["Motionless In White", "Masterpiece"],
+["Motionless In White", "Sign Of Life"],
+["Motionless In White", "Somebody Told Me"],
+["Motionless In White", "Disguise"],
+["Motionless In White", "Afraid Of The Dark"],
+["Motionless In White", "Slaughterhouse"],
+["Motionless In White", "Soft"],
+["Sleep Theory", "Static"],
+["Sleep Theory", "Numb"],
+["Sleep Theory", "Stuck In My Head"],
+["Sleep Theory", "Words Are Worthless"],
+["Sleep Theory", "Paralyzed"],
+["Stone Temple Pilots", "Interstate Love Song"],
+["Stone Temple Pilots", "Plush"],
+["Stone Temple Pilots", "Creep"],
+["Stone Temple Pilots", "Sex Type Thing"],
+["Stone Temple Pilots", "Big Empty"],
+["Stone Temple Pilots", "Dead & Bloated"],
+["Stone Temple Pilots", "Trippin' on a Hole in a Paper Heart"],
+["Stone Temple Pilots", "Sour Girl"],
+["Staind", "So Far Away"],
+["Staind", "Mudshovel"],
+["Staind", "Right Here"],
+["Staind", "Warm Safe Place"],
+["Staind", "Fade"],
+["Seether", "Remedy"],
+["Seether", "Nobody Praying For Me"],
+["Seether", "Country Song"],
+["Seether", "Gasoline"],
+["Seether", "Same Damn Life"],
+["Seether", "Driven Under"],
+["Seether", "Rise Above This"],
+["Seether", "Betray And Degrade"],
+["Shinedown", "State of My Head"],
+["Shinedown", "I'll Follow You"],
+["My Chemical Romance", "Teenagers"],
+["My Chemical Romance", "Welcome to the Black Parade"],
+["My Chemical Romance", "Helena"],
+["My Chemical Romance", "I'm Not Okay (I Promise)"],
+["My Chemical Romance", "I Don't Love You"],
+["My Chemical Romance", "Famous Last Words"],
+["My Chemical Romance", "Na Na Na (Na Na Na Na Na Na Na Na Na)"],
+["Skillet", "Awake and Alive"],
+["Skillet", "Not Gonna Die"],
+["Skillet", "Rise"],
+["Skillet", "Legendary"],
+["Skillet", "Back from the Dead"],
+["Skillet", "Finish Line"],
+["Skillet", "Falling Inside the Black"],
+["Skillet", "Rebirthing"],
+["Skillet", "Sick of It"],
+["Bring Me The Horizon", "Can You Feel My Heart"],
+["Bring Me The Horizon", "Throne"],
+["Bring Me The Horizon", "Drown"],
+["Bring Me The Horizon", "Kingslayer"],
+["Bring Me The Horizon", "Sleepwalking"],
+["Bring Me The Horizon", "Follow You"],
+["Bring Me The Horizon", "Parasite Eve"],
+["Bring Me The Horizon", "Teardrops"],
+["Bring Me The Horizon", "LosT"],
+["Evanescence", "Afterlife"],
+["Evanescence", "Sweet Sacrifice"],
+["Evanescence", "Haunted"],
+["Evanescence", "Taking Over Me"],
+["Foo Fighters", "The Pretender"],
+["Foo Fighters", "Best of You"],
+["Foo Fighters", "Learn to Fly"],
+["Foo Fighters", "My Hero"],
+["Foo Fighters", "All My Life"],
+["Foo Fighters", "Times Like These"],
+["Foo Fighters", "Walk"],
+["Foo Fighters", "Monkey Wrench"],
+["Foo Fighters", "The Sky Is A Neighborhood"],
+["Foo Fighters", "These Days"],
+["Foo Fighters", "Big Me"],
+["Foo Fighters", "Run"],
+["Foo Fighters", "Wheels"],
+["Foo Fighters", "Breakout"],
+["Bad Omens", "Just Pretend"],
+["Bad Omens", "THE DEATH OF PEACE OF MIND"],
+["Bad Omens", "Like A Villain"],
+["Bad Omens", "Nowhere To Go"],
+["Bad Omens", "Limits"],
+["Bad Omens", "The Worst In Me"],
+["Bad Omens", "Dethrone"],
+["Bad Omens", "ARTIFICIAL SUICIDE"],
+["Bad Omens", "Specter"],
+["Bad Omens", "The Grey"],
+["Bad Omens", "CONCRETE JUNGLE"],
+["Bad Omens", "Dying To Love"],
+["Linkin Park", "In the End"],
+["Linkin Park", "Numb"],
+["Linkin Park", "Crawling"],
+["Linkin Park", "Papercut"],
+["Linkin Park", "BURN IT DOWN"],
+["Linkin Park", "Breaking the Habit"],
+["Linkin Park", "Given Up"],
+["Linkin Park", "CASTLE OF GLASS"],
+["Bullet For My Valentine", "You Want a Battle? (Here's a War)"],
+["Bullet For My Valentine", "Waking the Demon"],
+["Bullet For My Valentine", "Radioactive"],
+["Bullet For My Valentine", "Fever"],
+["Hoobastank", "The Reason"],
+["Hoobastank", "Crawling In The Dark"],
+["Hoobastank", "Out Of Control"],
+["Hoobastank", "Same Direction"],
+["Hoobastank", "Running Away"],
+["Thousand Foot Krutch", "Phenomenon"],
+["Thousand Foot Krutch", "Move"],
+["Thousand Foot Krutch", "Lifeline"],
+["Flyleaf", "Fully Alive"],
+["Flyleaf", "Again"],
+["Flyleaf", "Call You Out"],
+["Flyleaf", "Set Me On Fire"],
+["Flyleaf", "Cassie"],
+["Flyleaf", "Sorrow"],
+["Godsmack", "Awake"],
+["Godsmack", "Voodoo"],
+["Godsmack", "Love-Hate-Sex-Pain"],
+["Godsmack", "Whatever"],
+["Godsmack", "1000hp"],
+["Godsmack", "Greed"],
+["Godsmack", "Bad Religion"],
+["Godsmack", "Straight Out Of Line"],
+["TOOL", "Stinkfist"],
+["TOOL", "Vicarious"],
+["TOOL", "Lateralus"],
+["TOOL", "Ænema"],
+["TOOL", "Fear Inoculum"],
+["TOOL", "Invincible"],
+["TOOL", "H."],
+["TOOL", "The Grudge"],
+["Disturbed", "Indestructible"],
+["Disturbed", "Ten Thousand Fists"],
+["Disturbed", "Are You Ready"],
+["Disturbed", "Immortalized"],
+["Fall Out Boy", "Centuries"],
+["Fall Out Boy", "Sugar, We're Goin Down"],
+["Fall Out Boy", "Thnks fr th Mmrs"],
+["Fall Out Boy", "My Songs Know What You Did In The Dark (Light Em Up)"],
+["Fall Out Boy", "Dance, Dance"],
+["Fall Out Boy", "Immortals"],
+["Fall Out Boy", "The Phoenix"],
+["Fall Out Boy", "Uma Thurman"],
+["Fall Out Boy", "This Ain't A Scene, It's An Arms Race"],
+["Fall Out Boy", "The Last Of The Real Ones"],
+["Fall Out Boy", "Irresistible"],
+["Fall Out Boy", "Just One Yesterday"],
+["Fall Out Boy", "Grand Theft Autumn / Where Is Your Boy"],
+["Trapt", "Echo"],
+["Trapt", "Who's Going Home With You Tonight?"],
+["Trapt", "Still Frame"],
+["Trapt", "Bring It"],
+["I Prevail", "Lifelines"],
+["I Prevail", "Self-Destruction"],
+["Killswitch Engage", "The Signal Fire"],
+["Killswitch Engage", "Hate by Design"],
+["Parkway Drive", "Wishing Wells"],
+["Parkway Drive", "Shadow Boxing"],
+["Sevendust", "Enemy"],
+["Sevendust", "Black"],
+["Sevendust", "Praise"],
+["Sevendust", "Waffle"],
+["Sevendust", "Risen"],
+["Pantera", "Walk"],
+["Pantera", "Cowboys from Hell"],
+["Pantera", "Floods"],
+["Black Sabbath", "Paranoid"],
+["Chevelle", "Vitamin R (Leading Us Along)"],
+["Chevelle", "Comfortable Liar"],
+["Chevelle", "Face to the Floor"],
+["Chevelle", "The Clincher"],
+["Crossfade", "Invincible"],
+["Crossfade", "Open Up Your Eyes"],
+["Crossfade", "Drown You Out"],
+["Crossfade", "We All Bleed"],
+["Crossfade", "I Think You Should Know"],
+["Drowning Pool", "Tear Away"],
+["Egypt Central", "White Rabbit"],
+["Evans Blue", "Buried Alive"],
+["Evans Blue", "A Step Back"],
+["Evans Blue", "Bulletproof"],
+["Evans Blue", "Crawl Inside"],
+["Evans Blue", "Alone Not Lonely"],
+["Fit For A King", "Annihilation"],
+["Red", "Float"],
+["Red", "Infidel"],
+["Red", "Sever"],
+["Red", "Gave It All Away"],
+["Kings of Leon", "Sex on Fire"],
+["Kings of Leon", "Use Somebody"],
+["Kings of Leon", "Pyro"],
+["Kings of Leon", "Wait for Me"],
+["Paramore", "Still Into You"],
+["Paramore", "All I Wanted"],
+["Paramore", "Decode"],
+["Paramore", "The Only Exception"],
+["Paramore", "Misery Business"],
+["Paramore", "Ain't It Fun"],
+["Paramore", "Hard Times"],
+["Twenty One Pilots", "Stressed Out"],
+["Twenty One Pilots", "Ride"],
+["Twenty One Pilots", "Heathens"],
+["Twenty One Pilots", "Drag Path"],
+["Twenty One Pilots", "Doubt"],
+["Twenty One Pilots", "Chlorine"],
+["Twenty One Pilots", "Tear in My Heart"],
+["Twenty One Pilots", "Heavydirtysoul"],
+["Twenty One Pilots", "Not Today"],
+["The Killers", "Mr. Brightside"],
+["The Killers", "Somebody Told Me"],
+["The Killers", "When You Were Young"],
+["The Killers", "Human"],
+["The Killers", "All These Things That I've Done"],
+["The Killers", "Read My Mind"],
+["The All-American Rejects", "Gives You Hell"],
+["The All-American Rejects", "Dirty Little Secret"],
+["The All-American Rejects", "Move Along"],
+["Radiohead", "Creep"],
+["Radiohead", "Jigsaw Falling Into Place"],
+["Radiohead", "High and Dry"],
+["Radiohead", "Black Star"],
+["Radiohead", "Paranoid Android"],
+["Radiohead", "Street Spirit (Fade Out)"],
+["Queen", "Bohemian Rhapsody"],
+["Journey", "Don't Stop Believin'"],
+["Guns N' Roses", "Sweet Child O' Mine"],
+["Queen", "Don't Stop Me Now"],
+["Queen", "Another One Bites The Dust"],
+["AC/DC", "Highway to Hell"],
+["Bon Jovi", "Livin' On A Prayer"],
+["AC/DC", "Back In Black"],
+["Queen", "Under Pressure"],
+["Survivor", "Eye of the Tiger"],
+["Guns N' Roses", "Welcome To The Jungle"],
+["AC/DC", "You Shook Me All Night Long"],
+["Lynyrd Skynyrd", "Sweet Home Alabama"],
+["KISS", "I Was Made For Lovin' You"],
+["Aerosmith", "Dream On"],
+["Bon Jovi", "You Give Love A Bad Name"],
+["Queen", "We Will Rock You"],
+["The Clash", "Should I Stay or Should I Go"],
+["Foreigner", "I Want to Know What Love Is"],
+["Guns N' Roses", "Paradise City"],
+["Led Zeppelin", "Stairway to Heaven"],
+["Pixies", "Where Is My Mind?"],
+["Queen", "Crazy Little Thing Called Love"],
+["Boston", "More Than a Feeling"],
+["Van Halen", "Jump"],
+["Queen", "Somebody To Love"],
+["Queen", "Killer Queen"],
+["Kansas", "Dust in the Wind"],
+["AC/DC", "T.N.T."],
+["Ozzy Osbourne", "Crazy Train"],
+["Led Zeppelin", "Immigrant Song"],
+["Lynyrd Skynyrd", "Free Bird"],
+["Billy Idol", "Eyes Without A Face"],
+["ZZ Top", "La Grange"],
+["Queen", "We Are The Champions"],
+["Kansas", "Carry on Wayward Son"],
+["Jimi Hendrix", "All Along the Watchtower"],
+["Europe", "The Final Countdown"],
+["Led Zeppelin", "Whole Lotta Love"],
+["Lynyrd Skynyrd", "Simple Man"],
+["Queen", "Radio Ga Ga"],
+["Queen", "I Want To Break Free"],
+["Blue Öyster Cult", "(Don't Fear) The Reaper"],
+["The Who", "Baba O'Riley"],
+["Steppenwolf", "Born To Be Wild"],
+["Joan Jett & the Blackhearts", "I Love Rock 'N Roll"],
+["Nirvana", "About A Girl"],
+["ZZ Top", "Sharp Dressed Man"],
+["Deep Purple", "Smoke on the Water"],
+["Def Leppard", "Pour Some Sugar On Me"],
+["The Goo Goo Dolls", "Iris"],
+["Nirvana", "Smells Like Teen Spirit"],
+["AC/DC", "Thunderstruck"],
+["Nirvana", "Come As You Are"],
+["Red Hot Chili Peppers", "Californication"],
+["Red Hot Chili Peppers", "Under the Bridge"],
+["The Cranberries", "Zombie"],
+["Red Hot Chili Peppers", "Scar Tissue"],
+["Green Day", "Basket Case"],
+["Red Hot Chili Peppers", "Otherside"],
+["blink-182", "All The Small Things"],
+["The Cranberries", "Linger"],
+["4 Non Blondes", "What's Up?"],
+["Radiohead", "No Surprises"],
+["Guns N' Roses", "November Rain"],
+["Aerosmith", "I Don't Want To Miss A Thing"],
+["The Offspring", "The Kids Aren't Alright"],
+["Rage Against The Machine", "Killing In The Name"],
+["Sublime", "Santeria"],
+["Scorpions", "Wind Of Change"],
+["Nirvana", "Heart-Shaped Box"],
+["No Doubt", "Don't Speak"],
+["Guns N' Roses", "Knockin' On Heaven's Door"],
+["Green Day", "Good Riddance (Time of Your Life)"],
+["blink-182", "What's My Age Again?"],
+["Radiohead", "Let Down"],
+["The Smashing Pumpkins", "1979"],
+["Incubus", "Drive"],
+["Extreme", "More Than Words"],
+["Pearl Jam", "Even Flow"],
+["Guns N' Roses", "Don't Cry"],
+["The Cranberries", "Dreams"],
+["Radiohead", "Karma Police"],
+["Nirvana", "Lithium"],
+["Rammstein", "Du hast"],
+["Korn", "Freak On a Leash"],
+["Bon Jovi", "Always"],
+["The Offspring", "Self Esteem"],
+["Third Eye Blind", "Semi-Charmed Life"],
+["Pearl Jam", "Black"],
+["Green Day", "When I Come Around"],
+["Deftones", "My Own Summer (Shove It)"],
+["Rob Zombie", "Dragula"],
+["Spin Doctors", "Two Princes"],
+["Crazy Town", "Butterfly"],
+["The Offspring", "Pretty Fly (For A White Guy)"],
+["Weezer", "Say It Ain't So"],
+["Pearl Jam", "Alive"],
+["Alice In Chains", "Man in the Box"],
+["System Of A Down", "Chop Suey!"],
+["System Of A Down", "Toxicity"],
+["Audioslave", "Like a Stone"],
+["System Of A Down", "Lonely Day"],
+["System Of A Down", "Aerials"],
+["System Of A Down", "B.Y.O.B."],
+["Deftones", "Change (In the House of Flies)"],
+["Limp Bizkit", "Take A Look Around"],
+["Alien Ant Farm", "Smooth Criminal"],
+["Queens of the Stone Age", "No One Knows"],
+["Finger Eleven", "Paralyzer"],
+["Linkin Park", "Lying from You"],
+["Linkin Park", "New Divide"],
+["Deftones", "Cherry Waves"],
+["Puddle Of Mudd", "Blurry"],
+["Audioslave", "Show Me How to Live"],
+["Linkin Park", "A Place for My Head"],
+["Volbeat", "Still Counting"],
+["Puddle Of Mudd", "She Hates Me"],
+["Wolfmother", "Joker And The Thief"],
+["Audioslave", "Be Yourself"],
+["System Of A Down", "Hypnotize"],
+["Saliva", "Click Click Boom"],
+["Three Days Grace", "Time of Dying"],
+["Linkin Park", "From the Inside"],
+["Queens of the Stone Age", "Go With The Flow"],
+["Sick Puppies", "You're Going Down"],
+["Rammstein", "Feuer frei!"],
+["Rammstein", "Ich will"],
+["Linkin Park", "Points of Authority"],
+["DragonForce", "Through The Fire And Flames"],
+["Hollywood Undead", "Undead"],
+["Hollywood Undead", "Everywhere I Go"],
+["Rammstein", "Amerika"],
+["Saving Abel", "Addicted"],
+["System Of A Down", "Violent Pornography"],
+["Linkin Park", "Runaway"],
+["Rammstein", "Mein Herz brennt"],
+["Linkin Park", "Figure.09"],
+["System Of A Down", "I-E-A-I-A-I-O"],
+["A Day To Remember", "The Downfall Of Us All"],
+["System Of A Down", "Radio/Video"],
+["AC/DC", "Rock N Roll Train"],
+["Theory of a Deadman", "Bad Girlfriend"],
+["System Of A Down", "ATWA"],
+["Buckcherry", "Crazy Bitch"],
+["Mudvayne", "Happy?"],
+["Linkin Park", "With You"],
+["Audioslave", "Cochise"],
+["Marilyn Manson", "Tainted Love"],
+["Ghost", "Mary On A Cross"],
+["Pierce The Veil", "King For A Day"],
+["Deftones", "Sextape"],
+["Bad Wolves", "Zombie"],
+["Falling In Reverse", "Popular Monster"],
+["Falling In Reverse", "The Drug In Me Is You"],
+["Pierce The Veil", "A Match Into Water"],
+["Greta Van Fleet", "Highway Tune"],
+["Deftones", "Rosemary"],
+["Sleeping With Sirens", "If You Can't Hang"],
+["Royal Blood", "Figure It Out"],
+["The Plot In You", "FEEL NOTHING"],
+["Ghost", "Square Hammer"],
+["Rammstein", "Ausländer"],
+["Superheaven", "Youngest Daughter"],
+["Halestorm", "I Miss the Misery"],
+["Deftones", "Entombed"],
+["Volbeat", "Lola Montez"],
+["Volbeat", "The Devil's Bleeding Crown"],
+["Linkin Park", "Waiting for the End"],
+["Pierce The Veil", "Bulls In The Bronx"],
+["Linkin Park", "LOST IN THE ECHO"],
+["Ghost", "Dance Macabre"],
+["Rammstein", "Radio"],
+["Volbeat", "A Warrior's Call"],
+["Volbeat", "For Evigt"],
+["A Day To Remember", "All I Want"],
+["Pierce The Veil", "Hell Above"],
+["Falling In Reverse", "I'm Not A Vampire"],
+["Pierce The Veil", "Caraphernelia"],
+["Slayer", "Delusions of Saviour"],
+["Greta Van Fleet", "Black Smoke Rising"],
+["Metallica", "Hardwired"],
+["A Day To Remember", "All Signs Point To Lauderdale"],
+["Linkin Park", "Final Masquerade"],
+["Pierce The Veil", "Hold On Till May"],
+["Deftones", "Risk"],
+["Greta Van Fleet", "Safari Song"],
+["Hollywood Undead", "Bullet"],
+["Queens of the Stone Age", "I Sat by the Ocean"],
+["Linkin Park", "ROADS UNTRAVELED"],
+["Gojira", "Stranded"],
+["Sleeping With Sirens", "If I'm James Dean, You're Audrey Hepburn"],
+["Ghost", "Cirice"],
+["Deftones", "Diamond Eyes"],
+["Bring Me The Horizon", "Avalanche"],
+["Falling In Reverse", "Good Girls Bad Guys"],
+["Pierce The Veil", "Bulletproof Love"],
+["Highly Suspect", "Lydia"],
+["Highly Suspect", "My Name Is Human"],
+["Linkin Park", "Lost"],
+["Falling In Reverse", "Watch The World Burn"],
+["Pierce The Veil", "So Far So Fake"],
+["Falling In Reverse", "Voices In My Head"],
+["Linkin Park", "Two Faced"],
+["Linkin Park", "Up From the Bottom"],
+["Falling In Reverse", "ZOMBIFIED"],
+["Rammstein", "Dicke Titten"],
+["Spiritbox", "Circle With Me"],
+["Electric Callboy", "We Got the Moves"],
+["Bring Me The Horizon", "sTraNgeRs"],
+["Linkin Park", "Over Each Other"],
+["Catch Your Breath", "Dial Tone"],
+["Bring Me The Horizon", "1x1"],
+["Bring Me The Horizon", "Kool-Aid"],
+["BABYMETAL", "RATATATA"],
+["Bring Me The Horizon", "Obey"],
+["Linkin Park", "Fighting Myself"],
+["Falling In Reverse", "God Is A Weapon"],
+["Ghost", "Call Me Little Sunshine"],
+["Rammstein", "Angst"],
+["Rammstein", "Armee der Tristen"],
+["Linkin Park", "Cut the Bridge"],
+["AC/DC", "Shot In The Dark"],
+["Bring Me The Horizon", "DiE4u"],
+["Pierce The Veil", "Pass The Nirvana"],
+["Rammstein", "Zick Zack"],
+["Falling In Reverse", "Ronald"],
+["Ghost", "Spillways"],
+["Electric Callboy", "Hypa Hypa"],
+["Three Days Grace", "So Called Life"],
+["Volbeat", "Shotgun Blues"],
+["The Plot In You", "Left Behind"],
+["Linkin Park", "Good Things Go"],
+["Electric Callboy", "Pump It"],
+["Catch Your Breath", "Shame On Me"],
+["Pierce The Veil", "Emergency Contact"],
+["Spiritbox", "Jaded"],
+["Royal Blood", "Trouble's Coming"],
+["Falling In Reverse", "Bad Guy"],
+["Bring Me The Horizon", "AmEN!"],
+["Lorna Shore", "To the Hellfire"],
+["Falling In Reverse", "Last Resort (Reimagined)"],
+["System Of A Down", "Protect The Land"],
+["Memphis May Fire", "Misery"],
+["A Day To Remember", "Miracle"],
+["Sleep Token", "Euclid"],
+["Slaughter to Prevail", "Demolisher"],
+["A Day To Remember", "Better Off This Way"],
+["Rain City Drive", "Talk to a Friend"],
+["Hinder", "Better Than Me"],
+["Hinder", "Get Stoned"],
+["Hinder", "Use Me"],
+["Hinder", "Without You"],
+["Puddle Of Mudd", "Control"],
+["Puddle Of Mudd", "Drift & Die"],
+["Puddle Of Mudd", "Psycho"],
+["Puddle Of Mudd", "Away From Me"],
+["Theory of a Deadman", "Not Meant to Be"],
+["Theory of a Deadman", "Angel"],
+["Theory of a Deadman", "Hate My Life"],
+["Theory of a Deadman", "All or Nothing"],
+["Theory of a Deadman", "Santa Monica"],
+["Buckcherry", "Sorry"],
+["Buckcherry", "Lit Up"],
+["Buckcherry", "Everything"],
+["Buckcherry", "Next 2 You"],
+["Saving Abel", "The Sex Is Good"],
+["Saving Abel", "18 Days"],
+["Saving Abel", "Drowning (Face Down)"],
+["Kid Rock", "Picture (feat. Sheryl Crow)"],
+["Kid Rock", "Only God Knows Why"],
+["Staind", "Price to Play"],
+["Blue October", "Hate Me"],
+["Blue October", "Into the Ocean"],
+["Default", "Wasting My Time"],
+["Default", "Deny"],
+["Lifehouse", "First Time"],
+["Lifehouse", "Whatever It Takes"],
+["Lifehouse", "Halfway Gone"],
+["Matchbox Twenty", "If You're Gone"],
+["Matchbox Twenty", "Bent"],
+["Matchbox Twenty", "Disease"],
+["Fuel", "Bad Day"],
+["Fuel", "Falls On Me"],
+["Finger Eleven", "One Thing"],
+["Our Lady Peace", "Somewhere Out There"],
+["Vertical Horizon", "Everything You Want"],
+["Live", "I Alone"],
+["Live", "Selling the Drama"],
+["Live", "The Dolphin's Cry"],
+["Collective Soul", "The World I Know"],
+["Collective Soul", "December"],
+["Alter Bridge", "Open Your Eyes"],
+["Alter Bridge", "Broken Wings"],
+["Alter Bridge", "Watch Over You"],
+["Alter Bridge", "Blackbird"],
+["Saliva", "Always"],
+["Saliva", "Your Disease"],
+["Saliva", "Ladies and Gentlemen"],
+["Saliva", "Rest in Pieces"],
+["Audioslave", "I Am the Highway"],
+["Audioslave", "Doesn't Remind Me"],
+["Velvet Revolver", "Slither"],
+["Velvet Revolver", "Fall to Pieces"],
+["Tantric", "Breakdown"],
+["Tantric", "Mourning"],
+["Cold", "Stupid Girl"],
+["Rev Theory", "Light It Up"],
+["Pop Evil", "100 in a 55"]
+];
+const BAND_TITLES={
+"Linkin Park":["Good Things Go", "Cut the Bridge", "Easier to Run", "IN MY REMAINS", "Talking to Myself", "Fighting Myself", "Good Goodbye", "Over Each Other", "Forgotten", "Battle Symphony", "Iridescent", "Hit the Floor", "ROADS UNTRAVELED", "Pushing Me Away", "The Catalyst", "No More Sorrow", "Final Masquerade", "By Myself", "Up From the Bottom", "Two Faced", "With You", "LOST IN THE ECHO", "Shadow of the Day", "Waiting for the End", "Don't Stay", "Figure.09", "Runaway", "Points of Authority", "Lost", "From the Inside", "Heavy", "A Place for My Head", "Leave Out All The Rest", "Heavy Is the Crown", "New Divide", "Lying from You", "CASTLE OF GLASS", "One More Light", "Given Up", "Breaking the Habit", "BURN IT DOWN", "Papercut", "The Emptiness Machine", "Bleed It Out", "Crawling", "Somewhere I Belong", "One Step Closer", "Faint", "What I've Done", "Numb", "In the End"],
+"Godsmack":["Straight Out Of Line", "Bad Religion", "Greed", "1000hp", "Whatever", "Under Your Scars", "Love-Hate-Sex-Pain", "When Legends Rise", "Cryin' Like A Bitch!!", "Voodoo", "Awake", "Bulletproof", "I Stand Alone"],
+"Flyleaf":["Arise", "Sorrow", "Fire Fire", "Cassie", "Set Me On Fire", "Call You Out", "Again", "Fully Alive", "I'm So Sick", "All Around Me"],
+"Five Finger Death Punch":["Gold Gutter", "Blood And Tar", "A Place to Die", "Can't Heal You", "Scar Tissue", "Death Punch Therapy (Bonus)", "F8", "Leave It All Behind", "Falling In Hate", "Pick Up Behind You", "Stranger Than Fiction", "This Is War", "All I Know", "The Devil's Own", "Bottom of The Top", "Salvation", "Let This Go", "Eye Of The Storm", "Rock Bottom", "Ashes", "Burn It Down", "Generation Dead", "Bloody", "Crossing Over", "Menace", "Meet the Monster", "Here To Die", "My Own Hell", "The Tragic Truth", "Save Your Breath", "It Doesn't Matter", "White Knuckles", "Bulletproof", "The Way of the Fist", "Dying Breed", "If I Fall", "Weight Beneath My Sin", "Death Before Dishonor", "No Sudden Movement", "The End", "Fake", "Brighter Side of Grey", "Boots and Blood", "War Is the Answer", "Ain't My Last Dance", "No One Gets Left Behind", "Anywhere But Here", "100 Ways to Hate", "Cold", "Walk Away", "Dot Your Eyes", "Top of the World", "I Refuse", "M.I.N.E (End This Way)", "AfterLife", "Never Enough", "Darkness Settles In", "Living The Dream", "Hard To See", "Burn MF", "Hell to Pay", "Full Circle", "Mama Said Knock You Out", "Cradle to the Grave", "My Nemesis", "Got Your Six", "Battle Born", "The Bleeding", "Inside Out", "Blue on Black", "Welcome To The Circus", "I Apologize", "The Pride", "Coming Down", "Sham Pain", "Remember Everything", "Far From Home", "Gone Away", "Under and Over It", "House of the Rising Sun", "A Little Bit Off", "Lift Me Up", "Wash It All Away", "Jekyll and Hyde", "Bad Company", "Wrong Side of Heaven"],
+"Pantera":["10's", "Mouth for War", "Floods", "5 Minutes Alone", "This Love", "Domination", "I'm Broken", "Cemetery Gates", "Cowboys from Hell", "Walk"],
+"TOOL":["Hooker With A Penis", "The Patient", "Rosetta Stoned", "Parabol", "Descending", "Eulogy", "7empest", "Prison Sex", "Right In Two", "The Grudge", "H.", "Invincible", "Fear Inoculum", "Ænema", "Jambi", "Lateralus", "Parabola", "Vicarious", "Pneuma", "Stinkfist", "The Pot", "Sober", "Forty Six & 2", "Schism"],
+"Papa Roach":["Wake Up Calling", "Infest", "See U in Hell", "Dead Cell", "Even If It Kills Me", "Leave a Light On (Talk Away The Dark)", "Forever", "Kill The Noise", "Falling Apart", "Born For Greatness", "Getting Away With Murder", "Between Angels And Insects", "Help", "Scars", "Last Resort"],
+"Metallica":["Dyers Eve", "Leper Messiah", "Now That We're Dead", "All Nightmare Long", "The Unforgiven III", "Fight Fire With Fire", "Lux Æterna", "King Nothing", "...And Justice For All", "Whiplash", "St. Anger", "Orion", "Harvester Of Sorrow", "Don't Tread On Me", "Moth Into Flame", "The Four Horsemen", "Until It Sleeps", "The Memory Remains", "Blackened", "Welcome Home (Sanitarium)", "Creeping Death", "Hardwired", "Ride The Lightning", "The Day That Never Comes", "Battery", "Turn The Page", "The Unforgiven II", "Wherever I May Roam", "Seek & Destroy", "Fuel", "Fade To Black", "Sad But True", "Whiskey In The Jar", "The Unforgiven", "For Whom The Bell Tolls", "One", "Master Of Puppets", "Nothing Else Matters", "Enter Sandman"],
+"Limp Bizkit":["I'm Broke", "Faith", "Hot Dog", "My Generation", "Nookie", "My Way", "Behind Blue Eyes", "Take A Look Around", "Rollin' (Air Raid Vehicle)", "Break Stuff"],
+"Killswitch Engage":["I Believe", "Still Beats Your Name", "For You", "Unbroken", "Daylight Dies", "This Is Absolution", "Always", "Hate by Design", "Rose of Sharyn", "The Signal Fire", "The Arms of Sorrow", "My Last Serenade", "In Due Time", "This Fire", "Holy Diver", "The End of Heartache", "My Curse"],
+"The Amity Affliction":["All That I Remember", "I See Dead People", "Like Love", "Death's Hand", "Drag the Lake", "Pittsburgh"],
+"Chevelle":["The Clincher", "Closure", "Jars", "Vitamin R (Leading Us Along)", "Face to the Floor", "Comfortable Liar", "Send the Pain Below", "The Red"],
+"Parkway Drive":["Like Napalm", "Ground Zero", "Shadow Boxing", "Wishing Wells", "Sleepwalker", "Glitch", "Crushed", "Wild Eyes", "The Void", "Carrion", "Vice Grip", "Prey"],
+"Avenged Sevenfold":["Acid Rain", "Coming Home", "Unholy Confessions", "Welcome to the Family", "Dear God", "Shepherd of Fire", "So Far Away", "Bat Country", "A Little Piece of Heaven", "Afterlife", "Nightmare", "Hail to the King"],
+"I Prevail":["Rain", "Violent Nature", "Rise Above It", "Self-Destruction", "Lifelines", "There’s Fear In Letting Go", "Come And Get It", "Bow Down", "Scars", "Gasoline", "Blank Space", "Hurricane"],
+"Volbeat":["Seal The Deal", "Shotgun Blues", "For Evigt", "A Warrior's Call", "The Devil's Bleeding Crown", "Lola Montez", "Still Counting"],
+"Stone Sour":["Hesitate", "Tired", "Say You'll Haunt Me", "Song #3", "Bother", "Absolute Zero", "Through Glass"],
+"Slipknot":["Sarcastrophe", "The Heretic Anthem", "Left Behind", "Vermilion", "All Out Life", "Surfacing", "Sulfur", "Killpop", "(sic)", "Dead Memories", "People = Shit", "Vermilion, Pt. 2", "Nero Forte", "Eyeless", "Spit It Out", "Custer", "Unsainted", "Snuff", "The Devil in I", "Wait and Bleed", "Before I Forget", "Psychosocial", "Duality"],
+"Korn":["Narcissistic Cannibal", "A.D.I.D.A.S.", "Here To Stay", "Word Up!", "Y'all Want a Single", "Twisted Transistor", "Blind", "Got the Life", "Falling Away from Me", "Coming Undone", "Freak On a Leash"],
+"Bullet For My Valentine":["Fever", "Radioactive", "Hearts Burst into Fire", "Waking the Demon", "You Want a Battle? (Here's a War)", "Hand Of Blood", "All These Things I Hate (Revolve Around Me)", "Your Betrayal", "Tears Don't Fall"],
+"Trivium":["Other Worlds", "Beyond Oblivion", "Pull Harder on the Strings of Your Martyr", "Dying in Your Arms", "The Sin and the Sentence", "Until the World Goes Cold", "In Waves", "The Heart from Your Hate"],
+"Disturbed":["Sons of Plunder", "The Animal", "Another Way to Die", "The Game", "A Reason to Fight", "The Night", "Immortalized", "Stupify", "Are You Ready", "The Light", "Ten Thousand Fists", "Inside the Fire", "The Vengeful One", "Indestructible", "Stricken", "The Sound of Silence", "Down with the Sickness"],
+"Megadeth":["Duke Nukem", "We’ll Be Back", "Peace Sells", "Hangar 18", "Tornado Of Souls", "A Tout Le Monde", "Holy Wars...The Punishment Due", "Symphony Of Destruction"],
+"Sleep Token":["Euclid", "Chokehold", "Rain", "Emergence", "Alkaline", "Granite", "Caramel", "Take Me Back To Eden", "The Summoning"],
+"Rammstein":["Reise, Reise", "Te quiero puta!", "Zick Zack", "Zeit", "Waidmanns Heil", "Mutter", "Angst", "Armee der Tristen", "Rein raus", "Ich tu dir weh", "Zeig dich", "Ohne dich", "Mein Teil", "Keine Lust", "Rosenrot", "Du riechst so gut", "Dicke Titten", "Links 2 3 4", "Radio", "Mein Herz brennt", "Ausländer", "Amerika", "Ich will", "Feuer frei!", "Engel", "Deutschland", "Du hast", "Sonne"],
+"Thousand Foot Krutch":["Breathe You In", "This Is A Call", "Bring Me To Life", "The Part That Hurts The Most (Is Me)", "So Far Gone", "I Get Wicked", "Light Up the Sky", "Welcome To The Masquerade", "Lifeline", "We Are", "The End Is Where We Begin", "E For Extinction", "Fly On the Wall", "Move", "Phenomenon", "Let the Sparks Fly", "Untraveled Road", "Be Somebody", "Take It Out On Me", "War of Change", "Courtesy Call"],
+"Breaking Benjamin":["Through The White", "Topless", "Fade Away", "You", "Tourniquet", "Feed the Wolf", "The Dark of You", "Never Again", "Awaken", "Crawl", "Evil Angel", "Give Me A Sign", "Red Cold River", "Had Enough", "Until The End", "Ashes of Eden", "Dear Agony", "Blood", "Failure", "Blow Me Away", "Angels Fall", "Dance With The Devil", "So Cold", "Breath", "I Will Not Bow", "The Diary of Jane"],
+"Crossfade":["We All Bleed", "I Think You Should Know", "Drown You Out", "Open Up Your Eyes", "Invincible", "Lay Me Down", "Breathing Slowly", "The Unknown", "Starless", "Already Gone", "The Deep End", "No Giving Up", "So Far Away", "Colors", "Cold"],
+"Skillet":["Scream", "Sick of It", "Rebirthing", "Falling Inside the Black", "Finish Line", "Back from the Dead", "Legendary", "Rise", "Whispers in the Dark", "Not Gonna Die", "Comatose", "The Resistance", "Awake and Alive", "Feel Invincible", "Hero", "Monster"],
+"Three Days Grace":["Neurotic", "Kill Me Fast", "The High Road", "Human Race", "It's All Over", "Let It Die", "Over and Over", "Lost in You", "World so Cold", "Chalk Outline", "So Called Life", "The Mountain", "Gone Forever", "Home", "Fallen Angel", "Break", "Just Like You", "I Am Machine", "Painkiller", "Pain", "Time of Dying", "Riot", "Never Too Late", "Animal I Have Become", "I Hate Everything About You"],
+"A Day To Remember":["End Of Me", "Better Off This Way", "Miracle", "Mr. Highway's Thinking About The End", "All Signs Point To Lauderdale", "All I Want", "The Downfall Of Us All"],
+"Seether":["Keep The Dogs At Bay", "Like Suicide", "Save Today", "Betray And Degrade", "Truth", "Rise Above This", "Driven Under", "Same Damn Life", "Breakdown", "Gasoline", "Words As Weapons", "Country Song", "Nobody Praying For Me", "Careless Whisper", "Fine Again", "Remedy", "Broken", "Fake It"],
+"Alice In Chains":["No Excuses", "Bleed The Freak", "Down In A Hole", "Them Bones", "Rooster", "Nutshell", "Would?", "Man in the Box"],
+"Evanescence":["My Last Breath", "Taking Over Me", "My Heart Is Broken", "Haunted", "Sweet Sacrifice", "Tourniquet", "Afterlife", "Lithium", "Everybody's Fool", "Call Me When You're Sober", "Going Under", "My Immortal", "Bring Me To Life"],
+"Trapt":["Stand Up", "Bring It", "Still Frame", "Who's Going Home With You Tonight?", "Echo", "Headstrong"],
+"Staind":["Price to Play", "Fade", "Warm Safe Place", "For You", "Right Here", "Mudshovel", "So Far Away", "Outside", "It's Been Awhile"],
+"3 Doors Down":["Changes", "Believer", "Back To Me", "In The Dark", "Landing In London", "When You're Young", "Citizen/Soldier", "Let Me Be Myself", "The Road I'm On", "Away From The Sun", "Let Me Go", "Loser", "Be Like That", "It's Not My Time", "When I'm Gone", "Here Without You", "Kryptonite"],
+"Daughtry":["Separate Ways (Worlds Apart)", "Feels Like Tonight", "Life After You", "What About Now", "Waiting for Superman", "Home", "It's Not Over", "Over You"],
+"Creed":["The Song You Sing", "Fear", "Good Fight", "Suddenly", "Bread Of Shame", "Full Circle", "Freedom Fighter", "Wash Away Those Years", "Never Die", "Time", "Say I", "Pity For A Dime", "Ode", "Away In Silence", "Stand Here With Me", "Beautiful", "Faceless Man", "A Thousand Faces", "Hide", "Are You Ready?", "Bullets", "On My Sleeve", "Overcome", "Rain", "One", "What If", "My Own Prison", "With Arms Wide Open", "My Sacrifice", "Higher", "One Last Breath"],
+"Shinedown":["Safe And Sound", "No Sleep Tonight", "Left Out", "America Burning", "Young Again", "No More Love", "I Own You", "Killing Fields", "Searchlight", "Dysfunctional You", "Lost in the Crowd", "Cyanide Sweet Tooth Suicide", "Dance, Kid, Dance", "Cry for Help", "Dead Don’t Die", "KILL YOUR CONSCIENCE", "BLACK SOUL", "Heroes", "ATTENTION ATTENTION", "Adrenaline", "Three Six Five", "Daylight", "Planet Zero", "Devour", "Save Me", "Fly from the Inside", "If You Only Knew", "GET UP", "Bully", "I'll Follow You", "A Symptom Of Being Human", "How Did You Love", "Simple Man", "Diamond Eyes (Boom-Lay Boom-Lay Boom)", "Enemies", "State of My Head", "DEVIL", "MONSTERS", "Call Me", "45", "Cut the Cord", "Sound of Madness", "Second Chance"],
+"Foo Fighters":["Breakout", "Wheels", "Run", "Big Me", "These Days", "The Sky Is A Neighborhood", "Monkey Wrench", "Walk", "Times Like These", "All My Life", "My Hero", "Learn to Fly", "Best of You", "The Pretender", "Everlong"],
+"Motionless In White":["Soft", "Slaughterhouse", "Disguise", "Afraid Of The Dark", "Eternally Yours", "Reincarnate", "Somebody Told Me", "Sign Of Life", "Masterpiece", "Voices", "Another Life"],
+"Stone Temple Pilots":["Sour Girl", "Trippin' on a Hole in a Paper Heart", "Dead & Bloated", "Big Empty", "Sex Type Thing", "Creep", "Plush", "Interstate Love Song"],
+"My Chemical Romance":["Na Na Na (Na Na Na Na Na Na Na Na Na)", "Famous Last Words", "I Don't Love You", "I'm Not Okay (I Promise)", "Helena", "Welcome to the Black Parade", "Teenagers"],
+"Bring Me The Horizon":["Chelsea Smile", "Oh No", "AmEN!", "in the dark", "sugar honey ice & tea", "Blasphemy", "Go to Hell, for Heaven's Sake", "medicine", "The House of Wolves", "Ludens", "DiE4u", "Obey", "Kool-Aid", "1x1", "sTraNgeRs", "Avalanche", "LosT", "MANTRA", "DArkSide", "True Friends", "Doomed", "Teardrops", "Parasite Eve", "Shadow Moses", "Happy Song", "Follow You", "Sleepwalking", "Kingslayer", "Drown", "Throne", "Can You Feel My Heart"],
+"Bad Omens":["Dying To Love", "CONCRETE JUNGLE", "The Grey", "V.A.N", "Specter", "ARTIFICIAL SUICIDE", "Dethrone", "The Worst In Me", "Nowhere To Go", "Limits", "Like A Villain", "THE DEATH OF PEACE OF MIND", "Just Pretend"],
+"Fall Out Boy":["Grand Theft Autumn / Where Is Your Boy", "Just One Yesterday", "Irresistible", "The Last Of The Real Ones", "This Ain't A Scene, It's An Arms Race", "Uma Thurman", "The Phoenix", "Immortals", "Dance, Dance", "My Songs Know What You Did In The Dark (Light Em Up)", "Thnks fr th Mmrs", "Sugar, We're Goin Down", "Centuries"],
+"Paramore":["That's What You Get", "Decode", "All I Wanted", "Ain't It Fun", "Hard Times", "The Only Exception", "Misery Business", "Still Into You"],
+"Twenty One Pilots":["Not Today", "Drag Path", "Heavydirtysoul", "Doubt", "Car Radio", "Tear in My Heart", "Chlorine", "Heathens", "Ride", "Stressed Out"],
+"The Killers":["Read My Mind", "All These Things That I've Done", "Human", "When You Were Young", "Somebody Told Me", "Mr. Brightside"],
+"Radiohead":["Black Star", "Street Spirit (Fade Out)", "Paranoid Android", "Jigsaw Falling Into Place", "Exit Music (For A Film)", "All I Need", "Fake Plastic Trees", "High and Dry", "Karma Police", "Let Down", "No Surprises", "Creep"],
+"Queen":["I Want To Break Free", "Radio Ga Ga", "We Are The Champions", "Somebody To Love", "Crazy Little Thing Called Love", "We Will Rock You", "Under Pressure", "Another One Bites The Dust", "Don't Stop Me Now", "Bohemian Rhapsody"],
+"Guns N' Roses":["Patience", "Don't Cry", "Knockin' On Heaven's Door", "November Rain", "Paradise City", "Welcome To The Jungle", "Sweet Child O' Mine"],
+"AC/DC":["Shot In The Dark", "Rock N Roll Train", "It's a Long Way to the Top (If You Wanna Rock 'N' Roll)", "Dirty Deeds Done Dirt Cheap", "Shoot to Thrill", "Hells Bells", "T.N.T.", "You Shook Me All Night Long", "Back In Black", "Thunderstruck", "Highway to Hell"],
+"Led Zeppelin":["Good Times Bad Times", "Kashmir", "Ramble On", "Black Dog", "Whole Lotta Love", "Immigrant Song", "Stairway to Heaven"],
+"Nirvana":["Lounge Act", "Polly", "Love Buzz", "You Know You're Right", "Breed", "Drain You", "Rape Me", "All Apologies", "Dumb", "In Bloom", "Something In The Way", "About A Girl", "Lithium", "Heart-Shaped Box", "Come As You Are", "Smells Like Teen Spirit"],
+"Red Hot Chili Peppers":["Give It Away", "Dark Necessities", "By the Way", "Dani California", "Snow (Hey Oh)", "Otherside", "Scar Tissue", "Under the Bridge", "Can't Stop", "Californication"],
+"Green Day":["Brain Stew", "Holiday", "When I Come Around", "21 Guns", "Good Riddance (Time of Your Life)", "Wake Me up When September Ends", "Boulevard of Broken Dreams", "American Idiot", "Basket Case"],
+"Rage Against The Machine":["Know Your Enemy", "Wake Up", "Testify", "Renegades Of Funk", "Sleep Now In the Fire", "Bombtrack", "Guerrilla Radio", "Bulls On Parade", "Killing In The Name"],
+"Pearl Jam":["Elderly Woman Behind the Counter in a Small Town", "Sirens", "Better Man", "Daughter", "Just Breathe", "Yellow Ledbetter", "Jeremy", "Last Kiss", "Alive", "Black", "Even Flow"],
+"Deftones":["Around the Fur", "7 Words", "Diamond Eyes", "Beware", "Passenger", "Risk", "Digital Bath", "Please Please Please Let Me Get What I Want", "Entombed", "Mascara", "Rosemary", "Cherry Waves", "Be Quiet and Drive (Far Away)", "Sextape", "My Own Summer (Shove It)", "Change (In the House of Flies)"],
+"System Of A Down":["Protect The Land", "Deer Dance", "Lost In Hollywood", "Question!", "Cigaro", "Prison Song", "Spiders", "ATWA", "Radio/Video", "I-E-A-I-A-I-O", "Violent Pornography", "Hypnotize", "Sugar", "B.Y.O.B.", "Aerials", "Lonely Day", "Toxicity", "Chop Suey!"],
+"Audioslave":["Doesn't Remind Me", "Cochise", "I Am the Highway", "Be Yourself", "Show Me How to Live", "Like a Stone"],
+"Puddle Of Mudd":["Away From Me", "Drift & Die", "Psycho", "Control", "She Hates Me", "Blurry"],
+"Theory of a Deadman":["All or Nothing", "Santa Monica", "Not Meant to Be", "Hate My Life", "Angel", "Bad Girlfriend", "Rx"],
+"Marilyn Manson":["Personal Jesus", "Killing Strangers", "The Fight Song", "This Is The New Shit", "Tainted Love", "Sweet Dreams (Are Made Of This)", "The Beautiful People"],
+"Ghost":["Spillways", "Call Me Little Sunshine", "Cirice", "Dance Macabre", "Square Hammer", "Mary On A Cross"],
+"Pierce The Veil":["Floral & Fading", "Emergency Contact", "I'm Low On Gas And You Need A Jacket", "One Hundred Sleepless Nights", "Pass The Nirvana", "Circles", "Bulletproof Love", "Hold On Till May", "Caraphernelia", "Hell Above", "So Far So Fake", "Bulls In The Bronx", "A Match Into Water", "King For A Day"],
+"Falling In Reverse":["All My Life", "Last Resort (Reimagined)", "Bad Guy", "Bad Girls Club", "Drugs", "Ronald", "Fashionably Late", "God Is A Weapon", "Sexy Drug", "Good Girls Bad Guys", "ZOMBIFIED", "I'm Not A Vampire", "Voices In My Head", "Watch The World Burn", "The Drug In Me Is You", "Popular Monster"],
+"The Goo Goo Dolls":["So Alive", "Give a Little Bit", "Without You Here", "Broadway", "Better Days", "Come to Me", "Here Is Gone", "Sympathy", "Black Balloon", "Name", "Slide", "Iris"],
+"The Police":["Spirits In The Material World", "Wrapped Around Your Finger", "King Of Pain", "De Do Do Do, De Da Da Da", "Can't Stand Losing You", "Walking On The Moon", "So Lonely", "Don't Stand So Close To Me", "Every Little Thing She Does Is Magic", "Message In A Bottle", "Roxanne", "Every Breath You Take"],
+"Journey":["Only the Young", "When You Love a Woman", "Stone in Love", "Lovin', Touchin', Squeezin'", "Lights", "Who's Crying Now", "Wheel in the Sky", "Open Arms", "Faithfully", "Separate Ways (Worlds Apart)", "Any Way You Want It", "Don't Stop Believin'"],
+"Fleetwood Mac":["You Make Loving Fun", "Never Going Back Again", "Silver Springs", "Gypsy", "Don't Stop", "Rhiannon", "Little Lies", "Landslide", "Go Your Own Way", "Everywhere", "The Chain", "Dreams"],
+"Creedence Clearwater Revival":["Born On The Bayou", "Cotton Fields", "Run Through The Jungle", "Lookin' Out My Back Door", "Who'll Stop The Rain", "Green River", "Up Around The Bend", "Down On The Corner", "Proud Mary", "Bad Moon Rising", "Fortunate Son", "Have You Ever Seen The Rain"],
+"Eagles":["I Can't Tell You Why", "Take It to the Limit", "Tequila Sunrise", "New Kid in Town", "Lyin' Eyes", "Desperado", "Peaceful Easy Feeling", "Please Come Home for Christmas", "Life in the Fast Lane", "One of These Nights", "Take It Easy", "Hotel California"],
+"Kings of Leon":["Manhattan", "Radioactive", "Back Down South", "Supersoaker", "Revelry", "WALLS", "Waste A Moment", "Wait for Me", "Closer", "Pyro", "Use Somebody", "Sex on Fire"],
+"The White Stripes":["Hotel Yorba", "The Denial Twist", "I Just Don't Know What to Do With Myself", "My Doorbell", "Dead Leaves and the Dirty Ground", "Ball and Biscuit", "The Hardest Button to Button", "Blue Orchid", "We're Going to Be Friends", "Icky Thump", "Fell In Love With a Girl", "Seven Nation Army"],
+"R.E.M.":["Stand", "What's The Frequency, Kenneth?", "Orange Crush", "Imitation Of Life", "Nightswimming", "Drive", "The One I Love", "Man On The Moon", "It's The End Of The World As We Know It (And I Feel Fine)", "Shiny Happy People", "Everybody Hurts", "Losing My Religion"],
+"Panic! At The Disco":["LA Devotee", "The Ballad of Mona Lisa", "Lying Is the Most Fun a Girl Can Have Without Taking Her Clothes Off", "Victorious", "Don't Threaten Me with a Good Time", "Hey Look Ma, I Made It", "This Is Gospel", "Emperor's New Clothes", "Death of a Bachelor", "House of Memories", "I Write Sins Not Tragedies", "High Hopes"],
+"The Cranberries":["I Still Do", "I Can't Be With You", "Salvation", "Promises", "Just My Imagination", "When You're Gone", "Animal Instinct", "Sunday", "Ode To My Family", "Dreams", "Linger", "Zombie"],
+"Dire Straits":["Once Upon a Time in the West", "Tunnel of Love", "Down To The Waterline", "Six Blade Knife", "Your Latest Trick", "So Far Away", "Lady Writer", "Romeo and Juliet", "Brothers In Arms", "Money For Nothing", "Walk Of Life", "Sultans Of Swing"],
+"The Beatles":["While My Guitar Gently Weeps", "Help!", "I Want To Hold Your Hand", "Something", "In My Life", "Twist And Shout", "Blackbird", "Hey Jude", "Yesterday", "Let It Be", "Come Together", "Here Comes The Sun"],
+"The Rolling Stones":["You Can't Always Get What You Want", "Honky Tonk Women", "Brown Sugar", "Miss You", "Wild Horses", "Angie", "Beast Of Burden", "Sympathy For The Devil", "Gimme Shelter", "Start Me Up", "(I Can't Get No) Satisfaction", "Paint It, Black"],
+"Black Sabbath":["Into the Void", "The Wizard", "Sabbath Bloody Sabbath", "Sweet Leaf", "Changes", "Planet Caravan", "Heaven and Hell", "Children of the Grave", "N.I.B.", "War Pigs", "Iron Man", "Paranoid"],
+"Lynyrd Skynyrd":["What's Your Name", "Saturday Night Special", "The Needle And The Spoon", "I Need You", "The Ballad Of Curtis Loew", "That Smell", "Call Me The Breeze", "Tuesday's Gone", "Gimme Three Steps", "Simple Man", "Free Bird", "Sweet Home Alabama"],
+"KISS":["God Gave Rock 'N' Roll To You II", "I Love It Loud", "Beth", "Forever", "Crazy Crazy Nights", "Love Gun", "Strutter", "Lick It Up", "Heaven's On Fire", "Detroit Rock City", "Rock And Roll All Nite", "I Was Made For Lovin' You"],
+"Aerosmith":["Jaded", "Angel", "Janie's Got a Gun", "Pink", "Amazing", "Dude (Looks Like A Lady)", "Cryin'", "Sweet Emotion", "Crazy", "Walk This Way", "I Don't Want To Miss A Thing", "Dream On"],
+"blink-182":["Anthem Part Two", "Always", "Bored to Death", "Stay Together For The Kids", "Feeling This", "The Rock Show", "Dammit", "Adam's Song", "First Date", "What's My Age Again?", "I Miss You", "All The Small Things"],
+"The Clash":["Police & Thieves", "Brand New Cadillac", "Spanish Bombs", "The Magnificent Seven", "Straight to Hell", "The Guns of Brixton", "Lost in the Supermarket", "I Fought the Law", "Train in Vain (Stand by Me)", "London Calling", "Rock the Casbah", "Should I Stay or Should I Go"],
+"U2":["Mysterious Ways", "New Year's Day", "Vertigo", "Stuck In A Moment You Can't Get Out Of", "Sweetest Thing", "Where The Streets Have No Name", "Pride (In The Name Of Love)", "Sunday Bloody Sunday", "Beautiful Day", "One", "I Still Haven't Found What I'm Looking For", "With Or Without You"],
+"Foreigner":["Dirty White Boy", "Say You Will", "Feels like the First Time", "Head Games", "Double Vision", "That Was Yesterday", "Hot Blooded", "Urgent", "Juke Box Hero", "Cold as Ice", "Waiting for A Girl Like You", "I Want to Know What Love Is"],
+"Cage The Elephant":["Mess Around", "Spiderhead", "Black Madonna", "Ready To Let Go", "Shake Me Down", "Telescope", "Social Cues", "Cold Cold Cold", "Trouble", "Come A Little Closer", "Ain't No Rest For The Wicked", "Cigarette Daydreams"],
+"The Offspring":["Staring At The Sun", "All I Want", "Original Prankster", "Hit That", "Gone Away", "Want You Bad", "Come Out and Play", "Why Don't You Get A Job", "Pretty Fly (For A White Guy)", "Self Esteem", "The Kids Aren't Alright", "You're Gonna Go Far, Kid"],
+"Pink Floyd":["Us and Them", "Have a Cigar", "Brain Damage", "Shine On You Crazy Diamond", "Hey You", "The Great Gig in the Sky", "Time", "Breathe (In the Air)", "Money", "Comfortably Numb", "Wish You Were Here", "Another Brick in the Wall, Pt. 2"],
+"The Cure":["Fascination Street", "A Letter To Elise", "The Lovecats", "Pictures of You", "A Forest", "Inbetween Days", "Lullaby", "Close To Me", "Lovesong", "Just Like Heaven", "Friday I'm In Love", "Boys Don't Cry"],
+"Weezer":["Pink Triangle", "Africa", "Pork And Beans", "My Name Is Jonas", "I Just Threw Out The Love Of My Dreams", "Go Away", "Hash Pipe", "Undone", "Beverly Hills", "Buddy Holly", "Say It Ain't So", "Island In The Sun"],
+"Scorpions":["Humanity", "Under The Same Sun", "The Zoo", "Follow Your Heart", "When the Smoke Is Going Down", "Big City Nights", "Always Somewhere", "No One Like You", "Send Me An Angel", "Still Loving You", "Rock You Like a Hurricane", "Wind Of Change"],
+"Van Halen":["Right Now", "Dreams", "Dance the Night Away", "Can't Stop Lovin' You", "Eruption", "Why Can't This Be Love", "You Really Got Me", "Hot for Teacher", "Ain't Talkin' 'Bout Love", "Runnin' with the Devil", "Panama", "Jump"],
+"No Doubt":["Excuse Me Mr.", "Simple Kind Of Life", "Bathwater", "Ex-Girlfriend", "Hey Baby", "Sunday Morning", "Spiderwebs", "Underneath It All", "Hella Good", "It's My Life", "Just A Girl", "Don't Speak"],
+"Soundgarden":["Hunted Down", "Live to Rise", "My Wave", "4th Of July", "Pretty Noose", "Blow Up The Outside World", "Burden In My Hand", "Rusty Cage", "Outshined", "Spoonman", "Fell On Black Days", "Black Hole Sun"],
+"Muse":["Resistance", "Feeling Good", "Plug in Baby", "Undisclosed Desires", "Psycho", "Knights of Cydonia", "Madness", "Time is Running Out", "Hysteria", "Starlight", "Uprising", "Supermassive Black Hole"],
+"Ozzy Osbourne":["Perry Mason", "Over the Mountain", "Under the Graveyard", "Hellraiser", "Shot in the Dark", "Mr. Crowley", "I Don't Wanna Stop", "Dreamer", "Bark at the Moon", "Mama, I'm Coming Home", "No More Tears", "Crazy Train"],
+"Mötley Crüe":["Take Me to the Top", "Too Young to Fall in Love", "Smokin' In The Boys Room", "Same Ol' Situation (S.O.S.)", "Looks That Kill", "Live Wire", "Wild Side", "Shout at the Devil", "Dr. Feelgood", "Home Sweet Home", "Girls, Girls, Girls", "Kickstart My Heart"],
+"Thirty Seconds To Mars":["Dangerous Night", "Stuck", "Up In The Air", "A Beautiful Lie", "Hurricane", "From Yesterday", "Closer To The Edge", "Attack", "Walk On Water", "Kings And Queens", "This Is War", "The Kill"],
+"Rise Against":["The Violence", "Make It Stop (September's Children)", "Injection", "Help Is On The Way", "Under The Knife", "Re-Education (Through Labor)", "Swing Life Away", "Give It All", "Hero Of War", "Satellite", "Prayer Of The Refugee", "Savior"],
+"The Smashing Pumpkins":["Landslide", "Perfect", "Drown", "Luna", "Mayonaise", "Cherub Rock", "Zero", "Tonight, Tonight", "Disarm", "Today", "Bullet With Butterfly Wings", "1979"],
+"Incubus":["I Miss You", "Warning", "Megalomaniac", "Love Hurts", "Nice to Know You", "Are You In?", "Anna Molly", "Stellar", "Dig", "Pardon Me", "Wish You Were Here", "Drive"],
+"ZZ Top":["I Gotsta Get Paid", "Waitin' for the Bus", "Jesus Just Left Chicago", "Got Me Under Pressure", "Blue Jean Blues", "Just Got Paid", "Rough Boy", "Legs", "Tush", "Gimme All Your Lovin'", "Sharp Dressed Man", "La Grange"],
+"All Time Low":["Umbrella", "Good Times", "Damned If I Do Ya (Damned If I Don't)", "Break Your Little Heart", "Backseat Serenade", "Missing You", "Something's Gotta Give", "Therapy", "Kids In The Dark", "Remembering Sunday", "Weightless", "Dear Maria, Count Me In"],
+"Rob Zombie":["Two-Lane Blacktop", "Demonoid Phenomenon", "Iron Head", "The Satanic Rites of Blacula", "Helter Skelter", "Scum Of The Earth", "Demon Speeding", "Never Gonna Stop (The Red, Red Kroovy)", "Feel So Numb", "Superbeast", "Living Dead Girl", "Dragula"],
+"The All-American Rejects":["Dance Inside", "Top Of The World", "Stab My Back", "The Last Song", "Sweat", "My Paper Heart", "I Wanna", "It Ends Tonight", "Swing, Swing", "Move Along", "Dirty Little Secret", "Gives You Hell"],
+"The Who":["You Better You Bet", "Love Reign O'er Me", "I Can See For Miles", "I Can't Explain", "Squeeze Box", "The Seeker", "Eminence Front", "Who Are You", "Pinball Wizard", "My Generation", "Behind Blue Eyes", "Baba O'Riley"],
+"The Black Keys":["Your Touch", "Next Girl", "Wild Child", "Weight of Love", "Lo/Hi", "Everlasting Light", "Little Black Submarines", "Fever", "Tighten Up", "Gold on the Ceiling", "Howlin' for You", "Lonely Boy"],
+"Sum 41":["We're All to Blame", "Motivation", "No Reason", "Underclass Hero", "Over My Head (Better Off Dead)", "War", "With Me", "Pieces", "The Hell Song", "Fat Lip", "Still Waiting", "In Too Deep"],
+"Def Leppard":["Let's Get Rocked", "Too Late For Love", "Bringin' On The Heartbreak", "Armageddon It", "Foolin'", "When Love And Hate Collide", "Rock Of Ages", "Animal", "Love Bites", "Photograph", "Hysteria", "Pour Some Sugar On Me"],
+"Deep Purple":["Stormbringer", "Strange Kind of Woman", "Sometimes I Feel Like Screaming", "Woman from Tokyo", "Knocking At Your Back Door", "Black Night", "Burn", "Soldier of Fortune", "Hush", "Child in Time", "Perfect Strangers", "Smoke on the Water"],
+"Queens of the Stone Age":["If I Had a Tail", "First It Giveth", "You Think I Ain't Worth A Dollar, But I Feel Like A Millionaire", "The Lost Art Of Keeping A Secret", "Song For The Dead", "3's & 7's", "The Way You Used To Do", "I Sat by the Ocean", "Little Sister", "Make It Wit Chu", "Go With The Flow", "No One Knows"],
+"Good Charlotte":["The Young & the Hopeless", "We Believe", "Hold On", "Keep Your Hands Off My Girl", "Like It's Her Birthday", "Last Night", "Little Things", "Girls & Boys", "The River", "I Don't Wanna Be In Love (Dance Floor Anthem)", "Lifestyles of the Rich & Famous", "The Anthem"],
+"Motörhead":["Rock 'n' Roll", "Bomber", "Born To Raise Hell", "Damage Case", "Love Me Forever", "Sympathy for the Devil", "In the Name of Tragedy", "Hellraiser", "God Was Never on Your Side", "Killed by Death", "Overkill", "Ace of Spades"],
+"Judas Priest":["Firepower", "The Sentinel", "Lightning Strike", "Angel", "Beyond the Realms of Death", "Night Crawler", "Turbo Lover", "Electric Eye", "Living After Midnight", "You've Got Another Thing Comin'", "Painkiller", "Breaking the Law"],
+"Slayer":["Mandatory Suicide", "Black Magic", "Disciple", "War Ensemble", "Dead Skin Mask", "Bloodline", "Seasons In The Abyss", "Repentless", "South Of Heaven", "Angel Of Death", "Delusions of Saviour", "Raining Blood"],
+"Nine Inch Nails":["Wish", "Discipline", "Terrible Lie", "We're In This Together", "Dead Souls", "March Of The Pigs", "Only", "Every Day Is Exactly The Same", "Head Like A Hole", "Hurt", "The Hand That Feeds", "Closer"],
+"Simple Plan":["When I'm Gone", "Last One Standing", "Astronaut", "Shut Up!", "Your Love Is a Lie", "Untitled (How Could This Happen to Me?)", "What's New Scooby-Doo?", "I'd Do Anything", "Addicted", "Perfect", "Welcome to My Life", "I'm Just a Kid"],
+"Hollywood Undead":["No. 5", "We Are", "Hear Me Now", "Whatever It Takes", "Lion", "Another Way Out", "Comin’ In Hot", "Riot", "Day Of The Dead", "Bullet", "Everywhere I Go", "Undead"],
+"Sublime":["Same In The End", "Garden Grove", "Waiting For My Ruca", "Date Rape", "40oz. To Freedom", "Smoke Two Joints", "Caress Me Down", "Doin' Time", "Wrong Way", "Badfish", "What I Got", "Santeria"],
+"Third Eye Blind":["I Want You", "Crystal Baller", "Narcolepsy", "The Background", "Deep Inside of You", "Losing a Whole Year", "Motorcycle Drive By", "Graduate", "Never Let You Go", "How's It Going to Be", "Jumper", "Semi-Charmed Life"],
+"Matchbox Twenty":["Hang", "Bent", "Back 2 Good", "Long Day", "Bright Lights", "She's so Mean", "Real World", "If You're Gone", "How Far We've Come", "Unwell", "3AM", "Push"],
+"Bush":["Bullet Holes", "Greedy Fly", "Letting The Cables Sleep", "The Sound of Winter", "Flowers On A Grave", "Little Things", "The Chemicals Between Us", "Everything Zen", "Swallowed", "Comedown", "Machinehead", "Glycerine"],
+"Heart":["Who Will You Run To", "Secret", "Straight On", "Dreamboat Annie", "Never", "Magic Man", "What About Love?", "These Dreams", "All I Wanna Do Is Make Love To You", "Crazy On You", "Barracuda", "Alone"],
+"Toto":["Make Believe", "99", "Lea", "I Will Remember", "Pamela", "I Won't Hold You Back", "Stop Loving You", "Georgy Porgy", "I'll Be Over You", "Rosanna", "Hold the Line", "Africa"],
+"Electric Light Orchestra":["Do Ya", "Strange Magic", "Showdown", "Hold On Tight", "Sweet Talkin' Woman", "Turn to Stone", "Telephone Line", "Evil Woman", "Livin' Thing", "Last Train to London", "Don't Bring Me Down", "Mr. Blue Sky"],
+"Boston":["A Man I'll Never Be", "Feelin' Satisfied", "Something About You", "Let Me Take You Home Tonight", "Hitch a Ride", "Rock & Roll Band", "Don't Look Back", "Smokin'", "Amanda", "Foreplay / Long Time", "Peace of Mind", "More Than a Feeling"],
+"Jimmy Eat World":["Big Casino", "Just Tonight", "Let It Happen", "Last Christmas", "23", "Work", "A Praise Chorus", "Pain", "Bleed American", "Hear You Me", "Sweetness", "The Middle"],
+"Yellowcard":["Fighting", "Awakening", "Everywhere", "Believe", "Empty Apartment", "Light Up The Sky", "For You, And Your Denial", "Way Away", "Lights And Sounds", "Breathing", "Only One", "Ocean Avenue"],
+"Hinder":["Should Have Known Better", "The Life", "By The Way", "Use Me", "Save Me", "What Ya Gonna Do", "Up All Night", "All American Nightmare", "Without You", "Get Stoned", "Better Than Me", "Lips Of An Angel"],
+"P.O.D.":["Set It Off", "Will You", "Going in Blind", "Beautiful", "AFRAID TO DIE", "Sleeping Awake", "Goodbye for Now", "Satellite", "Southtown", "Alive", "Boom", "Youth Of The Nation"],
+"Saliva":["High On Me", "After Me", "Rest In Pieces", "Survival Of The Sickest", "Badass", "Lose Yourself", "Your Disease", "Superstar", "They Don't Care About Us", "Ladies And Gentlemen", "Always", "Click Click Boom"],
+"Ramones":["The KKK Took My Baby Away", "Judy Is a Punk", "Bonzo Goes to Bitburg", "Rock 'n' Roll High School", "Beat on the Brat", "Rockaway Beach", "Poison Heart", "Baby, I Love You", "Sheena Is a Punk Rocker", "Pet Sematary", "I Wanna Be Sedated", "Blitzkrieg Bop"],
+"Iron Maiden":["Can I Play with Madness", "The Wicker Man", "Flight of Icarus", "Wasting Love", "Aces High", "2 Minutes to Midnight", "Wasted Years", "Hallowed Be Thy Name", "The Number of the Beast", "Fear of the Dark", "Run to the Hills", "The Trooper"],
+"Poison":["I Want Action", "Look What The Cat Dragged In", "Life Goes On", "Your Mama Don't Dance", "Ride The Wind", "I Won't Forget You", "Something To Believe In", "Fallen Angel", "Unskinny Bop", "Talk Dirty To Me", "Nothin' But A Good Time", "Every Rose Has Its Thorn"],
+"Lifehouse":["All In", "Falling In", "First Time", "Blind", "From Where You Are", "Between The Raindrops", "Whatever It Takes", "Broken", "Halfway Gone", "Everything", "Hanging By A Moment", "You And Me"],
+"Bon Jovi":["Have A Nice Day", "Thank You For Loving Me", "Never Say Goodbye", "Bad Medicine", "I'll Be There For You", "Runaway", "Bed Of Roses", "Wanted Dead Or Alive", "Always", "It's My Life", "You Give Love A Bad Name", "Livin On A Prayer"],
+"Måneskin":["L'altra dimensione", "Morirò da Re", "HONEY (ARE U COMING?)", "Torna a casa", "MAMMAMIA", "BABY SAID", "CORALINE", "SUPERMODEL", "THE LONELIEST", "ZITTI E BUONI", "I WANNA BE YOUR SLAVE", "Beggin'"],
+"Jimi Hendrix":["Bold as Love", "Fire", "Red House", "Crosstown Traffic", "Castles Made of Sand", "Foxey Lady", "The Wind Cries Mary", "Voodoo Child (Slight Return)", "Little Wing", "Hey Joe", "Purple Haze", "All Along the Watchtower"]
+};
+// SONGS rows: artist, title.
+// Clues are our own descriptions of what each song is about, vague to obvious. Never put lyrics in this file.
+// Each row: artist, title (both must match a row in SONGS), six clues.
+const PUZZLES=[
+['Metallica','One',['Someone is trapped, and the prison is their own body.','They would rather not go on, and have no way to tell anyone.','It is an anti-war song about a badly wounded soldier.','The story was inspired by the 1939 novel Johnny Got His Gun.','It opens with battlefield sounds and ends in machine-gun drumming.','This thrash band\'s first music video. The title is a number.']],
+['Iron Maiden','The Trooper',['Somebody is having a very bad day at work.','It is told by a man who can see that his side will lose.','He is on horseback, riding straight at enemy guns.','The battle is a real one, from the Crimean War in 1854.','It is based on the Charge of the Light Brigade, over a galloping bass line.','A British band with a mascot named Eddie. The title is his rank, more or less.']],
+['Queen','Bohemian Rhapsody',['A young man has done something he can\'t take back.','He breaks the news to a parent, and it only gets stranger from there.','The story turns into a trial, with voices arguing over what happens to him.','It moves from ballad to opera to hard rock in about six minutes.','The singer never explained what it means. A car scene in Wayne\'s World made it a hit again.','A 2018 film about the band borrowed the title.']],
+['The Killers','Mr. Brightside',['The worst part of this story might be happening only in the singer\'s head.','It is about jealousy that won\'t switch off.','He pictures someone he loves with another man.','The singer has said it came from finding out that a girlfriend cheated on him.','It was this Las Vegas band\'s first single, and it has spent years on the UK chart.','The title is an ironic nickname for somebody who looks for the good in things.']],
+['Bon Jovi','Livin\' On A Prayer',['It is a love story, and the villain is the rent.','It follows a young working-class couple.','The writers had struggling families in 1980s America in mind.','The same couple gets a mention in the band\'s later hit It\'s My Life.','You know it by the talk box guitar and the key change everyone tries to sing.','A New Jersey band in 1986. The title says they are getting by on faith.']],
+['The Cranberries','Zombie',['It is a protest, and it is angrier than the singer\'s other hits.','It mourns children killed in someone else\'s fight.','The conflict is the Troubles in Northern Ireland.','It was written after a 1993 bombing in Warrington, England.','An Irish band recorded it, and Bad Wolves covered it in 2018.','The title is a monster that keeps walking without thinking.']],
+['Kansas','Dust in the Wind',['It takes the long view, and the long view is not cheerful.','It is about how short a life is.','The writer had been reading a book of Native American poetry.','It is a quiet acoustic song by a band better known for long prog rock.','The guitar part began as a finger-picking exercise.','The band is named after a US state. The title is something tiny, being blown away.']],
+['Deep Purple','Smoke on the Water',['This is a true story about a work trip that went wrong.','A band has come to Switzerland to make an album.','The building they planned to use is destroyed in one night.','A fan with a flare gun started it, at a Frank Zappa concert in 1971.','Its four-note riff is the first thing many people learn on guitar.','The title is what the band saw drifting over Lake Geneva.']],
+['Led Zeppelin','Immigrant Song',['A crew is a long way from home, and not visiting to make friends.','They travel by sea, from somewhere very cold.','They are Norse warriors, looking for new land to conquer.','The band wrote it after playing in Iceland in 1970.','It starts with a famous wail, and plays in Thor: Ragnarok.','The title calls the raiders something you would see on a passport form.']],
+['Black Sabbath','Iron Man',['He tried to help, and nobody thanked him for it.','He has seen how the world ends.','He is a time traveler, changed by the trip home.','People mock him, so he causes the very disaster he saw coming.','It is from 1970, by the band that is often credited with inventing heavy metal.','It shares its name with a Marvel hero, but it isn\'t about him.']],
+['Twenty One Pilots','Stressed Out',['It is homesick for a time, not a place.','It is about missing being a kid.','Growing up has brought bills, pressure and self-doubt.','He sings part of it as a character who stands for his insecurities.','In the video, two grown men ride oversized tricycles.','An Ohio duo, 2015. The title is how you feel the night before a deadline.']],
+['Alice In Chains','Rooster',['It is about someone the songwriter struggled to understand growing up.','A man is far from home, and people want him dead.','He is an American soldier in Vietnam.','The guitarist wrote it about his own father.','It is on the 1992 album Dirt, by a Seattle band.','The title is his father\'s childhood nickname, and a farm bird.']],
+["The Goo Goo Dolls", "Iris", ["It was written for someone who isn't human.", "It is about wanting to be truly known by one person.", "It comes from a 1998 film about an angel who falls for a mortal.", "The film is City of Angels, with Nicolas Cage and Meg Ryan.", "The singer took the title from a name in a magazine, and never sings it.", "A Buffalo, New York band. The title is a flower, and a part of your eye."]],
+["Linkin Park", "In the End", ["It is a post-mortem on something that failed.", "It is about effort that didn't pay off.", "A rapper and a singer split the story between them.", "The singer didn't like it at first and didn't want it on the album.", "It opens with a lonely piano line, on a 2000 debut album.", "From Hybrid Theory. The title is how you might start a summing-up."]],
+["Radiohead", "Creep", ["The singer thinks someone is far out of his league.", "It is about feeling like you're in the wrong room.", "It was written by a student at Exeter University, about a woman he had noticed.", "The loud guitar crunches were the guitarist trying to spoil a song he found too quiet.", "The band got so tired of it that they stopped playing it for years.", "An Oxfordshire band's first hit. The title is an insult he aims at himself."]],
+["Nirvana", "Smells Like Teen Spirit", ["Everyone calls it an anthem, though its writer was half making fun of anthems.", "It is about bored, restless young people, and it doesn't fully explain itself.", "The writer said he was trying to copy the Pixies.", "The video is a high school pep rally that turns into a riot.", "A friend spray-painted the title on his wall, and he didn't know it was about a deodorant.", "It opens Nevermind, the 1991 album that took grunge around the world."]],
+["Journey", "Don't Stop Believin'", ["It is about strangers hoping for something better.", "It is about chasing one more chance.", "The title came from advice the keyboard player's father used to give him.", "It makes you wait until almost the end for the chorus.", "It plays in the final scene of The Sopranos, and Glee made it a hit again.", "A San Francisco band, 1981. The title tells you to keep the faith."]],
+["Linkin Park", "Numb", ["It is an argument with someone who had other plans for you.", "It is about cracking under another person's expectations.", "In the video, a lonely art student gets picked on at school.", "It closes the band's second album, Meteora.", "Jay-Z rapped over it in a mash-up that won a Grammy.", "The title is what your mouth feels like after the dentist."]],
+["Guns N' Roses", "Sweet Child O' Mine", ["It is a tender love song from a band not known for being tender.", "It compares a woman to the best parts of childhood.", "The singer wrote it about his girlfriend, the daughter of one of the Everly Brothers.", "The famous opening riff started as a guitarist goofing around on a warm-up.", "It is the band's only US number one.", "From Appetite for Destruction. The title is a pet name with an old-fashioned \"O\" in it."]],
+["Queen", "Don't Stop Me Now", ["Someone is having the best night of their life.", "It is pure joy, with no lesson attached.", "It is driven by piano, with only a short guitar solo.", "A pub fight with zombies is set to it in Shaun of the Dead.", "It was a small hit in the US in 1979, and is now a party staple.", "A British band with a famous mustache up front. The title is a polite request not to interrupt."]],
+["Queen", "Another One Bites The Dust", ["It plays like a scene from a gangster film.", "There is a body count, and it's rising.", "The bass player wrote it, and the bass line runs the show.", "Michael Jackson told the band to release it as a single.", "Its beat is about the right speed for CPR, which is a little awkward.", "From 1980. The title is an old saying for somebody losing, or dying."]],
+["AC/DC", "Highway to Hell", ["It sounds like a trip to somewhere terrible, taken cheerfully.", "The singer has no regrets about how he lives.", "The band said it was about the grind of life on tour.", "It is the title track of the singer's last album before he died.", "It came out in 1979, by a band from Australia.", "The guitarist wears a school uniform, and devil horns on this album cover. The title is a road."]],
+["AC/DC", "Thunderstruck", ["It is mostly about adrenaline.", "You have heard it at a stadium just before kickoff.", "It starts with one guitar pattern, played very fast, while voices chant.", "The band has linked the title to a toy one of them had as a child.", "It is on the 1990 album The Razors Edge.", "An Australian band with a schoolboy guitarist. The title is what happens to you in very bad weather."]],
+["Twenty One Pilots", "Heathens", ["It is a warning to a newcomer.", "It is about a guarded group of outsiders who don't trust easily.", "The video takes place in a prison.", "It was made for a 2016 superhero movie.", "The movie is Suicide Squad.", "An Ohio duo. The title is an old word for people without religion."]],
+["Kings of Leon", "Sex on Fire", ["The title started as a joke, and then it stuck.", "It is about a very physical attraction.", "A studio worker misheard a different line, and the band kept the mistake.", "It was a UK number one in 2008 and won a Grammy.", "The band is three brothers and their cousin, from Tennessee.", "The band's name honors a grandfather named Leon. The title sounds like a medical emergency."]],
+["AC/DC", "Back In Black", ["It is a tribute, but it refuses to be sad.", "It honors a friend by celebrating instead of mourning.", "The band had just lost its singer, and this was written with the new one.", "The album cover is plain, dark and nearly blank as a sign of mourning.", "It plays at the start of the first Iron Man movie.", "An Australian band in 1980. The title is a color, and a comeback."]],
+["Queen", "Under Pressure", ["It is about how hard the world can be on people.", "It ends up arguing that love is the answer.", "Two huge stars sing it, and they wrote it in one long session in Switzerland.", "One of them is David Bowie.", "Vanilla Ice borrowed its bass line for Ice Ice Baby.", "The title is how a diver feels, or anyone with a deadline."]],
+["Evanescence", "Bring Me To Life", ["It is about going through life feeling nothing.", "One person notices, and that changes everything.", "The singer wrote it after an acquaintance asked if she was happy. She later married him.", "The record label insisted on adding a man's voice to it.", "It got big through the 2003 movie Daredevil.", "An Arkansas band with a piano-playing singer. The title is what Frankenstein's monster might ask."]],
+["Metallica", "Enter Sandman", ["It takes place in a child's bedroom.", "It is about fears that show up when the lights go out.", "The main character comes from an old folk tale about sleep.", "Baseball pitcher Mariano Rivera walked out to it.", "It is the first song on the band's self-titled 1991 album, the one with the black cover.", "The title reads like a stage direction for a man with a bag of grit."]],
+["Nirvana", "Come As You Are", ["It is an invitation that keeps contradicting itself.", "It is about how people are expected to act.", "The guitar has a watery, underwater sound.", "Some people noticed that the riff is close to one by Killing Joke.", "The sign outside the singer's hometown, Aberdeen, Washington, has used the title as a welcome.", "From Nevermind. The title is what a host writes when there's no dress code."]],
+["Red Hot Chili Peppers", "Californication", ["It is about a place that sells dreams to the whole planet.", "It looks at the fake side of fame and Hollywood.", "The video looks like a video game starring the band.", "It is the title track of the album that brought guitarist John Frusciante back.", "A TV show with David Duchovny has the same name.", "A Los Angeles band, 1999. The title mashes a US state together with a naughty word."]],
+["System Of A Down", "Chop Suey!", ["It swings between a whisper and a scream.", "It is about how people get judged for the way they die.", "US radio stations were advised to avoid it after September 11, 2001.", "The band's members are all of Armenian descent.", "The title has nothing to do with the words, and is never sung.", "From Toxicity. The title is something you could order for dinner."]],
+["Red Hot Chili Peppers", "Under the Bridge", ["The singer didn't think his band would want this one.", "It is about loneliness, with a city for company.", "It began as a poem that the producer, Rick Rubin, found in a notebook.", "It looks back at the singer's days of using drugs in Los Angeles.", "It is the ballad on Blood Sugar Sex Magik, from 1991.", "The title is a spot in the city he has always refused to identify. Trolls would like it too."]],
+["Survivor", "Eye of the Tiger", ["You may start jogging when you hear it.", "It is about getting your fighting edge back.", "A movie star asked the band to write it.", "He first wanted a Queen song, but couldn't get the rights.", "It is the theme from Rocky III.", "A Chicago band, 1982. The title is part of a big striped cat."]],
+["Foo Fighters", "Everlong", ["It is about being so in tune with someone that you want time to stop.", "It was written around Christmas, as the singer's marriage was ending.", "The video, a dream full of giant hands, was directed by Michel Gondry.", "David Letterman loved it so much that the band played it on his last show.", "The band's leader used to be the drummer in Nirvana.", "From The Colour and the Shape, 1997. The title is one word, and it isn't in most dictionaries."]],
+["Guns N' Roses", "Welcome To The Jungle", ["A newcomer gets a rough greeting.", "It is about how a big city can eat you alive.", "The singer said a stranger's warning, when he first got to New York, helped inspire it.", "MTV would only play the video in the middle of the night, until viewers flooded it with calls.", "It is the first track on Appetite for Destruction.", "The title greets you to a place full of vines and tigers."]],
+["Black Sabbath", "Paranoid", ["It was written in minutes, because the album needed one more song.", "It is about depression, before bands talked much about it.", "The bass player wrote the words, and somebody else sang them.", "It gave its name to the band's second album.", "It came out in 1970, from a Birmingham band.", "The singer was Ozzy Osbourne. The title is how you feel when you think everyone's watching you."]],
+["Metallica", "Nothing Else Matters", ["It was so personal that the writer didn't plan to share it.", "It is a love song about being apart.", "It was written on the phone, with one hand on the guitar.", "It showed a famously heavy band could do a ballad.", "Miley Cyrus covered it with help from Elton John.", "From the 1991 album with the black cover. The title says everything besides this is unimportant."]],
+["Lynyrd Skynyrd", "Sweet Home Alabama", ["It is a reply to another musician.", "It stands up for a place that the writers felt had been insulted.", "The musician it answers is Neil Young.", "A 2002 romantic comedy with Reese Witherspoon borrowed the title.", "The band wasn't from the state in the title. It was from Florida.", "The title is a US state, with a compliment in front."]],
+["KISS", "I Was Made For Lovin' You", ["Some of the band's fans were furious about this one.", "It is a simple song about two people who are meant to be together.", "It is a rock band's try at disco.", "Paul Stanley wrote it with the hitmaker Desmond Child and producer Vini Poncia.", "It came out in 1979, on the album Dynasty.", "The band wears face paint and spits blood. The title says that romance is the singer's whole purpose."]],
+["Hoobastank", "The Reason", ["Somebody has a lot to be sorry for.", "It is an apology, and a promise to do better.", "The other person is the whole motivation for changing.", "In the video, a car accident turns out to be part of a robbery.", "It is a 2003 ballad by a California band that usually played heavier songs.", "The band's name sounds like a smelly vacuum cleaner. The title is what \"why?\" asks for."]],
+["Aerosmith", "Dream On", ["It is about getting older, by someone who was very young.", "It is also about being hungry to make it.", "The singer started writing it on piano as a teenager.", "It builds to one of the most famous screams in rock.", "Eminem built Sing for the Moment around it.", "On a Boston band's 1973 debut. The title is what you say to somebody with no chance."]],
+["Papa Roach", "Last Resort", ["It is about a person who is in crisis.", "It is really a call for help.", "It was inspired by a friend of the band who was struggling.", "It opens with the singer's voice alone, before the riff comes in.", "It is the big hit from the 2000 album Infest.", "The band is named partly after a grandfather and shares a word with a bug. The title is the final thing you try."]],
+["Queen", "We Will Rock You", ["It was written so that the audience could be in the band.", "It follows somebody from childhood to old age.", "There is no drum kit, just feet and hands.", "It ends with a guitar solo by the man who wrote it.", "It came out in 1977, on the same single as We Are the Champions.", "Stomp, stomp, clap. The title is a promise to the crowd."]],
+["Green Day", "Basket Case", ["It is funny and worried at the same time.", "It is about anxiety and panic attacks.", "He had them for years before he found out what they were.", "The video was filmed in an old mental hospital.", "It is on Dookie, from 1994.", "A California punk trio. The title is slang for someone who's falling apart."]],
+["blink-182", "All The Small Things", ["It is a love song that keeps things simple.", "It is a thank-you for little everyday kindnesses.", "The guitarist wrote it for his girlfriend, who later became his wife.", "The video makes fun of boy bands.", "Hockey fans in Colorado sing it at Avalanche games.", "A trio with a number in its name. The title is the opposite of the big stuff."]],
+["Linkin Park", "What I've Done", ["It is about guilt.", "It is about owning up and moving on.", "The video cuts in footage of war, protest and pollution.", "It was the first single the band made with producer Rick Rubin.", "It plays at the end of the first Transformers movie.", "From Minutes to Midnight, 2007. The title is what a confession is about."]],
+["The Cranberries", "Linger", ["It is about being hung up on a romance that went bad.", "It was inspired by a young crush who let the singer down.", "He was a soldier, and he was one of her first kisses.", "It has soft strings and a gentle voice, on a 1993 debut album.", "The video is loosely based on a French science-fiction film.", "An Irish band from Limerick. The title is what a smell does when it won't leave."]],
+["Foreigner", "I Want to Know What Love Is", ["A tough rock band lets its guard down.", "It is about someone who has been let down by romance.", "A gospel choir joins in for the big finish.", "Mariah Carey covered it in 2009.", "It is from 1984, by a band that was part British and part American.", "The band's name is a word for someone from another country. The title is a question for the heart."]],
+["4 Non Blondes", "What's Up?", ["It is about feeling stuck, and yelling about it.", "The singer wants the world to make more sense than it does.", "It got a second life in a He-Man video that went viral.", "The title is never sung, partly to avoid being mixed up with a Marvin Gaye song.", "Its writer, Linda Perry, went on to write Beautiful for Christina Aguilera.", "A San Francisco band named for its hair. The title is a casual hello."]],
+["Guns N' Roses", "November Rain", ["It is about love that may not last.", "It is a long ballad with a piano and an orchestra.", "The singer worked on it for years before it came out.", "The video has a wedding and then a funeral.", "In the video, a guitarist in a top hat plays a solo outside a small church.", "It runs almost nine minutes. The title is a weather report for late fall."]],
+["Aerosmith", "I Don't Want To Miss A Thing", ["It is a love song sung as if there's very little time left.", "The band didn't write it.", "Diane Warren did, and it became the band's only US number one.", "It was made for a movie about an asteroid.", "The singer's daughter, Liv Tyler, stars in the movie, Armageddon.", "The title sounds like somebody who refuses to leave the room during a film."]],
+["The Offspring", "The Kids Aren't Alright", ["It is a sad story, played very fast.", "It is about what became of the people the singer grew up with.", "He got the idea on a visit to his old neighborhood in California.", "It is on the 1998 album Americana.", "The singer also has a PhD in molecular biology.", "The title turns around the name of an old song by The Who."]],
+["3 Doors Down", "Kryptonite", ["It is about friendship, tested by hard times.", "The singer was also the band's drummer when it was recorded.", "The singer wrote it in math class, when he was about 15.", "The video stars an aging, washed-up superhero.", "It was the first hit, in 2000, for a band from Mississippi.", "The title is the one thing that hurts Superman."]],
+["Led Zeppelin", "Stairway to Heaven", ["It starts like a folk tale and ends like a storm.", "It is about greed, and the search for something more.", "It was never released as a single in the US, but radio wouldn't stop playing it.", "A long court case argued over whether its opening was copied.", "In Wayne's World, a guitar shop has a sign banning it.", "It is eight minutes long, from 1971. The title is a set of steps going very far up."]],
+["Three Days Grace", "I Hate Everything About You", ["It is about a couple who should probably break up.", "It is a love song and the opposite, at the same time.", "The verses are quiet, and the chorus really isn't.", "It was a Canadian band's first single.", "The song is from their self-titled 2003 debut.", "The band's name sounds like extra time to pay a bill. The title is a very thorough complaint."]],
+["My Chemical Romance", "Teenagers", ["The singer realizes he isn't young any more.", "It is about how adults fear kids, and what that does to the kids.", "The idea came on a New York subway train full of students.", "The video has cheerleaders in gas masks.", "It is a bluesy stomp on The Black Parade.", "A New Jersey band. The title is everybody from 13 to 19."]],
+["Pixies", "Where Is My Mind?", ["It is about feeling very far from yourself.", "It was inspired by a swim in the Bahamas.", "A small fish that kept chasing the singer got into the song.", "It is on Surfer Rosa, the 1988 album by a Boston band.", "It plays at the very end of Fight Club, as the buildings come down.", "The title is a question about something you may have lost."]],
+["Metallica", "Master Of Puppets", ["The narrator is the villain.", "It is about losing control of your own life.", "The one in charge is a drug, and it is speaking to the user.", "It is the title track of the last album with bassist Cliff Burton.", "Eddie plays it on a rooftop in Stranger Things.", "It is over eight minutes of fast picking, from 1986. The title is someone who pulls strings."]],
+["Paramore", "Still Into You", ["It is a happy love song by a band that made its name on angry ones.", "It is about a couple who have been together for years.", "The feeling hasn't worn off, and that surprises the singer.", "It is bright pop, closer to a dance party than to pop punk.", "It is on the band's self-titled 2013 album.", "A Tennessee band with a famously bright-haired singer. The title says the crush isn't over."]],
+["Rage Against The Machine", "Killing In The Name", ["It is a protest with very few words, many of them repeated.", "It is about racism and abuse of power in the police.", "It ends with a refusal that radio could never play.", "Fans made it the UK's Christmas number one in 2009, to beat The X Factor.", "It is on a Los Angeles band's 1992 debut.", "The band's name is about being angry at a device. The title stops before it says whose."]],
+["Audioslave", "Like a Stone", ["It is about waiting quietly for the end.", "It pictures an old man, thinking about the people he's lost and what comes next.", "The singer came from Soundgarden.", "The rest of the band came from Rage Against the Machine.", "It is on the supergroup's 2002 debut.", "The title compares the singer to something that doesn't move at all."]],
+["Limp Bizkit", "Break Stuff", ["It is a tantrum set to music.", "It is about a day so bad that everyone had better stay away.", "The video has cameos from Snoop Dogg, Dr. Dre and Eminem.", "It is tied to the chaos at Woodstock '99, where the band played it.", "It is on the 1999 album Significant Other.", "The singer wears a red baseball cap. The title is advice you shouldn't follow in a shop."]],
+["Slipknot", "Duality", ["It is about pain that comes from inside your own head.", "It is about being pulled between two halves of yourself.", "In the video, hundreds of fans wreck a house in Iowa.", "Somebody hits a keg as part of the percussion.", "It is on the band's third album, from 2004.", "Nine people in masks. The title is a fancy word for having two sides."]],
+["Paramore", "Misery Business", ["It is a victory lap, and not a gracious one.", "It is about winning a guy from a girl the singer can't stand.", "The singer got uncomfortable with it, and the band stopped playing it for a few years.", "Its writers now get a credit on Olivia Rodrigo's good 4 u.", "It was the breakout hit from the 2007 album Riot!", "The singer is Hayley Williams. The title is a company that deals in unhappiness."]],
+["Boston", "More Than a Feeling", ["It is a song about hearing a song.", "An old tune brings back someone the singer used to know.", "An engineer from MIT recorded most of it in his basement.", "People have noticed that Smells Like Teen Spirit has a similar riff.", "The album cover has guitars that look like spaceships.", "The band is named for a city in Massachusetts. The title says it's bigger than an emotion."]],
+["Sublime", "Santeria", ["It sounds sunny, and the story isn't.", "It is a jealous man's revenge fantasy.", "His girlfriend has left him for somebody else.", "The singer died shortly before the album came out in 1996.", "It mixes ska, reggae and punk, by a band from Long Beach, California.", "The title is an Afro-Cuban religion."]],
+["Three Days Grace", "Animal I Have Become", ["It is a horror story where the monster is the singer.", "It is about not recognizing the person you've turned into.", "It came out of the singer's struggle with painkiller addiction.", "He wrote much of the album while in rehab.", "It was the first single from One-X, in 2006.", "A Canadian band. The title says he has turned into some kind of beast."]],
+["Scorpions", "Wind Of Change", ["It is a hopeful song about history happening in front of you.", "It was inspired by a rock festival in Moscow in 1989.", "It became linked to the fall of the Berlin Wall.", "A podcast looked into a rumor that the CIA wrote it.", "It begins with whistling.", "A German band named after something with a sting. The title is a breeze that makes things different."]],
+["Van Halen", "Jump", ["It is a push to stop thinking and go for it.", "A guitar hero plays keyboards on it.", "His own band wasn't sure about using a synthesizer.", "It was the band's only US number one.", "The video is mostly the singer doing splits in the air.", "From the album 1984. The title is one word, and a thing kangaroos do."]],
+["No Doubt", "Don't Speak", ["It is about a breakup between two people who still have to see each other every day.", "They were in the same band.", "The singer wrote it with her brother, about the bass player.", "The video shows the press ignoring everyone except the singer.", "It is a ballad on Tragic Kingdom, by a band that started out playing ska.", "The singer is Gwen Stefani. The title asks for silence."]],
+["Soundgarden", "Black Hole Sun", ["It sounds pretty, and it feels like the end of the world.", "Its writer said the words were mostly a surreal dream.", "The title came from mishearing something on the news.", "In the video, a cheerful suburb melts.", "It is on Superunknown, from 1994.", "A Seattle band with Chris Cornell. The title joins two things in space, one dark and one bright."]],
+["My Chemical Romance", "Welcome to the Black Parade", ["It is about dying, and it's strangely uplifting.", "The main character is a patient in a hospital.", "Death comes to him as his favorite childhood memory.", "Fans know it from a single piano note.", "The band wears marching uniforms in the video.", "A New Jersey band, 2006. The title greets you to a dark procession."]],
+["Green Day", "Good Riddance (Time of Your Life)", ["People play it at graduations, and that isn't what it's about.", "It was written about a breakup, and the singer was not happy.", "The girlfriend was moving to another country.", "It is one man, an acoustic guitar and some strings, from a punk band.", "It played over clips in a Seinfeld special near the end of the show.", "It has two titles. One says \"glad you're gone\", and the other sounds like a toast."]],
+["Disturbed", "Down with the Sickness", ["It is about being pushed to fit in until something snaps.", "It opens with drums, and then a noise no one can spell.", "One critic compared that noise to somebody clearing his throat.", "A lounge version plays in the 2004 movie Dawn of the Dead.", "It is on a Chicago band's 2000 debut.", "The title could mean you have a cold."]],
+["Disturbed", "The Sound of Silence", ["It is about people who have stopped really talking to each other.", "It is a cover, and much heavier than the original.", "The first version was by a folk duo in the 1960s.", "Paul Simon, who wrote it, praised this version after seeing it on TV.", "A Chicago metal singer shows off how low his voice can go.", "The title is a noise you can't hear."]],
+["Ozzy Osbourne", "Crazy Train", ["It is about being scared that the world has lost its mind.", "The Cold War was on the writers' minds.", "The guitarist was Randy Rhoads, who died young.", "It was the singer's first solo single after his old band fired him.", "A lounge version was the theme for his family's reality show.", "The singer is the Prince of Darkness. The title is a railway you shouldn't board."]],
+["Mötley Crüe", "Kickstart My Heart", ["It is a true story about nearly not making it.", "It is about chasing the next rush.", "The bass player had an overdose in 1987 and was brought back.", "He wrote it on an acoustic guitar, which is hard to picture.", "It is on the 1989 album Dr. Feelgood.", "A Los Angeles band that loves an umlaut. The title is what a paramedic does."]],
+["blink-182", "What's My Age Again?", ["It is about somebody who refuses to grow up.", "He ruins a date by being childish.", "The working title was Peter Pan Complex.", "In the video, the band runs through Los Angeles with no clothes on.", "It is on Enema of the State, from 1999.", "A trio with a number in its name. The title is a question birthday candles could answer."]],
+["3 Doors Down", "Here Without You", ["It is about being far away from somebody you love.", "The singer said his ex-wife was the main inspiration.", "It meant a lot to military families.", "It is a ballad on the 2002 album Away from the Sun.", "The band is from Mississippi and also sang about Superman.", "The title says where the singer is, and who's missing."]],
+["Queen", "We Are The Champions", ["It is a thank-you and a boast at once.", "It is about coming through hard times on top.", "The singer wrote it with football crowds in mind.", "A team of researchers once named it the catchiest song ever.", "You hear it when somebody lifts a trophy.", "It was paired with We Will Rock You in 1977. The title is what the winning team says."]],
+["Lynyrd Skynyrd", "Free Bird", ["It is a goodbye.", "It is about someone who can't settle down with one person.", "It began with a question the guitarist's girlfriend asked him.", "It turns from a slow ballad into a guitar solo that lasts for minutes.", "People yell for it at concerts, whoever's playing.", "A Florida band's 1973 closer. The title is an animal that isn't in a cage."]],
+["The Smashing Pumpkins", "1979", ["It is about being on the edge of growing up.", "It is about bored teenagers in the suburbs, driving around.", "It uses drum loops, which was new for this band.", "The video follows teenagers on their way to a house party.", "It is on Mellon Collie and the Infinite Sadness.", "A Chicago band, in 1995. The title is a year, when the singer was 12."]],
+["Kansas", "Carry on Wayward Son", ["It is a pep talk for somebody who's lost.", "It is about looking for truth, and getting it wrong on the way.", "It was a late addition to the album, brought in as rehearsals were ending.", "It opens with voices only, and then a big riff.", "It is the unofficial theme of the TV show Supernatural.", "The band is named after a US state. The title tells a disobedient boy to keep going."]],
+["Pearl Jam", "Alive", ["A family secret comes out.", "A boy finds out that the man who raised him isn't his father.", "His real father has already died.", "The singer added words to a tape of music from a band he'd never met.", "He got the job, and it became the band's first single, in 1991.", "A Seattle band, from the album Ten. The title is the opposite of dead."]],
+["Rammstein", "Du hast", ["It is about a marriage vow, and a reluctant answer.", "It plays on two words that sound the same.", "The words mean \"have\" and \"hate\".", "It is on the soundtrack of The Matrix.", "The band is known for setting things on fire on stage.", "The title is two words of German that sound unfinished."]],
+["Jimi Hendrix", "All Along the Watchtower", ["It is a cover that became more famous than the original.", "It is a mysterious talk between two characters, with trouble on the way.", "Bob Dylan wrote it.", "Dylan liked this version so much that it changed how he played the song.", "It is on Electric Ladyland, from 1968.", "A left-handed guitar legend. The title is a place to stand guard."]],
+["Korn", "Freak On a Leash", ["The singer feels like a circus act.", "It is about being used by the music business.", "The middle part is made of wild sounds instead of words.", "In the video, a bullet bursts out of a cartoon and flies through the real world.", "It is on Follow the Leader, from 1998.", "A Bakersfield band that spells its name like a vegetable, badly. The title is an oddball being walked like a dog."]],
+["Europe", "The Final Countdown", ["It is a farewell on a very large scale.", "It is science fiction, about giving up on Earth.", "The writer was inspired by David Bowie's Space Oddity.", "You know it by the keyboard fanfare.", "On Arrested Development, Gob does magic to it.", "A Swedish band named after a continent. The title is ten, nine, eight, for the last time."]],
+["System Of A Down", "B.Y.O.B.", ["It is furious, and it's also a party.", "It is a protest against the Iraq War.", "It is aimed at the politicians who start wars.", "It won a Grammy for Best Hard Rock Performance.", "It is on Mezmerize, from 2005.", "The title is on many party invitations, though here the last letter isn't for beer."]],
+["Third Eye Blind", "Semi-Charmed Life", ["It is one of the happiest-sounding songs about something awful.", "It is about a couple on a drug binge.", "The drug is crystal meth, and the radio version hid the word.", "The writer called it a kind of answer to Lou Reed's Walk on the Wild Side.", "It was a San Francisco band's first hit, in 1997.", "The title says the singer is only partly lucky."]],
+["The Offspring", "Self Esteem", ["It is about a guy who keeps being treated badly and keeps going back.", "He knows better, and that's the joke.", "It opens with the band singing nonsense, off-key.", "It is on Smash, one of the best-selling independent albums ever.", "A punk band from Orange County, California, in 1994.", "The title is confidence in yourself, and he has none."]],
+["Metallica", "For Whom The Bell Tolls", ["It is about soldiers with very little time left.", "They are holding a hill against an attack from the air.", "It is based on a scene in a novel about the Spanish Civil War.", "The opening sounds like a guitar, but it's Cliff Burton's bass.", "It is on Ride the Lightning, from 1984.", "It shares its title with the Ernest Hemingway novel."]],
+["My Chemical Romance", "Helena", ["It is a goodbye to a family member.", "The singer is angry at himself for being away too much.", "It is about the grandmother of two brothers in the band.", "The video is a funeral, with dancers and umbrellas.", "It opens the 2004 album Three Cheers for Sweet Revenge.", "A New Jersey band. The title is a woman's name, and the capital of Montana."]],
+["Drowning Pool", "Bodies", ["People think it is violent, but the band says it isn't.", "It is about what goes on in a mosh pit.", "It starts with a whisper and some counting.", "It was a wrestling favorite in 2001, and radio backed away from it after September 11.", "It was the first hit for a Dallas band, whose singer died the next year.", "The title is something every person has one of."]],
+["The All-American Rejects", "Gives You Hell", ["It is a very petty song, and proud of it.", "It is about hoping your ex is doing worse than you.", "The video has feuding neighbors, both played by the singer.", "The cast of Glee covered it.", "It is a 2008 hit by a band from Oklahoma.", "The band's name says they were turned down nationally. The title is what a tough drill sergeant does."]],
+["Blue Öyster Cult", "(Don't Fear) The Reaper", ["It is gentler than its title suggests.", "It is about love that lasts beyond death.", "The writer was thinking about dying young.", "It plays in the first Halloween movie.", "A Saturday Night Live sketch about it wanted more cowbell.", "A New York band with an umlaut. The title says not to worry about a man with a scythe."]],
+["Queen", "I Want To Break Free", ["It is about getting out of a situation that isn't working.", "The bass player wrote it.", "It became an anthem for people fighting oppression in several countries.", "In the video, the band dresses up as women doing housework.", "The video makes fun of the British soap Coronation Street.", "From 1984. The title is what every prisoner thinks."]],
+["The Who", "Baba O'Riley", ["Most people get its name wrong.", "It came from an abandoned science-fiction rock opera.", "The title joins a spiritual teacher and a composer.", "It opens with a bubbling electronic keyboard and ends with a wild violin.", "It was the theme song of CSI: NY.", "From Who's Next, 1971. The title sounds like an Irish pub owned by a sheep."]],
+["Steppenwolf", "Born To Be Wild", ["It is about the open road.", "The writer was inspired by getting his first car.", "It is often credited with bringing the words \"heavy metal\" into rock.", "It plays in Easy Rider, and bikers have loved it ever since.", "It came out in 1968, by a band named after a Hermann Hesse novel.", "The title says that the singer was never meant to be tame."]]
+];
+// Same words, other singer: also counts as right.
+const ALSO={'Zombie':['Bad Wolves'],'Chop Suey!':['August Burns Red']};
+const KEY='riffdle-lyric-v1',N=6;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const LIB=SONGS.map(([a,t])=>({a,t})),label=o=>o.t?o.a+' — '+o.t:o.a;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// Guess the band: BAND_TITLES holds each band and its songs, least to most played (made by titles.py).
+const BANDS=Object.keys(BAND_TITLES);
+// one title from each fifth of the band's songs, then its biggest hit
+function sixTitles(a){
+  const l=[...BAND_TITLES[a]],top=l.pop(),n=N-1;
+  return [...Array.from({length:n},(_,i)=>{const from=Math.floor(i*l.length/n),to=Math.floor((i+1)*l.length/n);return l[from+Math.floor(Math.random()*(to-from))]}),top];
+}
+
+// one saved game for each mode
+const GAMES={
+guess:{key:KEY,all:PUZZLES.map((_,i)=>i),noun:'Song',sheet:'Lyric sheet',ask:"Name the song from what it's about.",more:'Next clue',cover:'Clue',search:'Know it? Search band or song',share:'Guess the song',shelf:'Stuck? Tap a band to see its songs in the search box.'},
+band:{key:KEY+'-band',all:BANDS,noun:'Band',sheet:'Set list',ask:'Name the band from its songs.',more:'Next title',cover:'Title',search:'Know it? Search for a band',share:'Guess the band',shelf:'Stuck? Tap a band to put it in the search box.'}
+};
+for(const m in GAMES){
+  const g=GAMES[m],ok=x=>x&&Array.isArray(x.order)&&x.order.length===g.all.length&&g.all.every(v=>x.order.includes(v));
+  g.S={order:shuffle(g.all),at:0,guesses:[],done:false,won:false,solved:0,titles:null};
+  try{const x=JSON.parse(localStorage.getItem(g.key));if(ok(x))Object.assign(g.S,x)}catch(e){}
+}
+let mode='guess',S=GAMES.guess.S;
+try{if(localStorage.getItem(KEY+'-mode')==='band')mode='band'}catch(e){}
+const save=()=>{try{localStorage.setItem(GAMES[mode].key,JSON.stringify(S));localStorage.setItem(KEY+'-mode',mode)}catch(e){}};
+// what is on the sheet now: artist, title (none in Guess the band), six clues
+function cur(){
+  const x=S.order[S.at];if(mode==='guess')return PUZZLES[x];
+  if(!S.titles){S.titles=sixTitles(x);save()}
+  return [x,null,S.titles];
+}
+let chosen=null,list=[],act=-1;
+// anonymous count of people playing each game; does nothing if the counter is blocked
+const track=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
+
+function render(fresh){
+  const p=cur(),G=GAMES[mode],band=mode==='band',total=S.order.length,open=S.done?N:S.guesses.length+1;
+  $('tape').textContent=`${G.noun} ${S.at+1} of ${total}`;
+  $('sheetH').textContent=G.sheet;$('q').placeholder=G.search;$('shelfP').textContent=G.shelf;$('clues').classList.toggle('titles',band);
+  $('sub').innerHTML=S.done?`Solved so far: <b>${S.solved} of ${S.at+1}</b>`:`${G.ask} <b>${N-S.guesses.length}</b> ${N-S.guesses.length===1?'guess':'guesses'} left.`;
+  $('clues').innerHTML=p[2].map((c,i)=>i<open?`<li${fresh&&i===open-1&&!S.done?' class="new"':''}><em>${i+1}</em><p>${esc(c)}</p></li>`
+    :`<li><em>${i+1}</em><div role="img" aria-label="${G.cover} ${i+1}, still covered"><i style="width:${88-i*7%23}%"></i><i style="width:${38+i*17%34}%"></i></div></li>`).join('');
+  const word={skip:'',wrong:'Wrong',artist:'Right band',right:'Yes!'};
+  $('rows').innerHTML=Array.from({length:N},(_,i)=>{const g=S.guesses[i];
+    return g?`<li class="${g.k}"><em>${i+1}</em><span>${g.k==='skip'?'Skipped':esc(g.x)}</span><small>${word[g.k]}</small></li>`
+      :`<li${i===S.guesses.length&&!S.done?' class="now"':''}><em>${i+1}</em><span></span><small>${i===S.guesses.length&&!S.done?'Your guess':''}</small></li>`}).join('');
+  $('form').hidden=S.done;$('result').hidden=!S.done;$('shareTxt').hidden=true;
+  $('skip').textContent=S.guesses.length===N-1?'Give up':G.more;
+  if(S.done){
+    const n=S.guesses.length,last=S.at===total-1;
+    $('verdict').textContent=S.won?`Got it on ${G.cover.toLowerCase()} ${n}`:'Stumped. It was';
+    $('rTitle').textContent=p[1]||p[0];$('rArtist').textContent=band?'':p[0];
+    $('next').textContent=last?`Play all ${total} again`:'Next '+G.noun.toLowerCase();
+  }
+}
+function msg(t){$('msg').textContent=t}
+function add(g){
+  S.guesses.push(g);S.won=g.k==='right';S.done=S.won||S.guesses.length>=N;if(S.won)S.solved++;
+  $('q').value='';chosen=null;hideSug();msg('');save();render(true);
+  if(S.guesses.length===1)track(`lyric-${mode==='band'?'band':'song'}-played`,`Lyric Central: ${GAMES[mode].share}`);
+  if(S.done)$('next').focus({preventScroll:true});
+}
+$('skip').addEventListener('click',()=>{if(!S.done)add({k:'skip'})});
+$('next').addEventListener('click',()=>{
+  if(S.at===S.order.length-1){S.order=shuffle(S.order);S.at=0;S.solved=0}else S.at++;
+  S.guesses=[];S.titles=null;S.done=S.won=false;save();render(true);
+  $('gStage').scrollIntoView({block:'start'});
+});
+$('share').addEventListener('click',async()=>{
+  const sq=S.guesses.map(g=>({skip:'⬛',wrong:'🟥',artist:'🟧',right:'🟩'}[g.k])).join('')+'⬜'.repeat(N-S.guesses.length);
+  const t=`Riffdle ${GAMES[mode].share} 🤘 ${S.won?S.guesses.length:'X'}/${N}\n📝${sq}`;
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied!';setTimeout(()=>$('share').textContent='Copy result',1500)}
+  catch(e){$('shareTxt').textContent=t;$('shareTxt').hidden=false}
+});
+
+// search box, as in the main game
+const ARTISTS=[...new Set([...LIB.map(o=>o.a),...BANDS])].map(a=>({a}));
+const pool=()=>mode==='band'?ARTISTS:LIB;
+function hideSug(){$('sug').hidden=true;$('q').setAttribute('aria-expanded','false');list=[];act=-1}
+function suggest(band){
+  const v=norm($('q').value);if(!v){hideSug();return}
+  const w=v.split(' ');
+  list=pool().filter(o=>{const h=norm(o.a+' '+(o.t||''));return band?o.a===band:w.every(x=>h.includes(x))}).slice(0,band?99:8);act=-1;
+  if(!list.length){hideSug();return}
+  $('sug').innerHTML=list.map((o,i)=>`<li role="option" id="s${i}" data-i="${i}" aria-selected="false">${o.t?`<b>${esc(o.t)}</b> — ${esc(o.a)}`:`<b>${esc(o.a)}</b>`}</li>`).join('');
+  $('sug').hidden=false;$('q').setAttribute('aria-expanded','true');
+}
+function pick(i){const o=list[i];if(!o)return;chosen=o;$('q').value=label(o);hideSug();$('q').focus()}
+function mark(){[...$('sug').children].forEach((li,i)=>li.setAttribute('aria-selected',i===act));const li=$('s'+act);if(li)li.scrollIntoView({block:'nearest'})}
+$('q').addEventListener('input',()=>{chosen=null;suggest()});
+$('q').addEventListener('keydown',e=>{
+  if($('sug').hidden)return;
+  if(e.key==='ArrowDown'){e.preventDefault();act=Math.min(act+1,list.length-1);mark()}
+  else if(e.key==='ArrowUp'){e.preventDefault();act=Math.max(act-1,0);mark()}
+  else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}
+  else if(e.key==='Escape')hideSug();
+});
+$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
+$('q').addEventListener('blur',()=>setTimeout(hideSug,150));
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();if(S.done)return;
+  const v=norm($('q').value);
+  let o=chosen&&label(chosen)===$('q').value?chosen:pool().find(x=>norm(label(x))===v);
+  if(!o&&v){const w=v.split(' '),hit=pool().filter(x=>{const h=norm(x.a+' '+(x.t||''));return w.every(y=>h.includes(y))});if(hit.length===1)o=hit[0]}
+  if(!o){msg(`Pick a ${GAMES[mode].noun.toLowerCase()} from the list.`);$('form').classList.remove('shake');void $('form').offsetWidth;$('form').classList.add('shake');return}
+  if(S.guesses.some(g=>g.x===label(o))){msg('Already tried that one.');return}
+  const [a,t]=cur(),ok=mode==='band'?o.a===a:o.t===t&&(o.a===a||(ALSO[t]||[]).includes(o.a));
+  add({k:ok?'right':o.a===a?'artist':'wrong',x:label(o)});
+});
+
+function setMode(m){
+  mode=m;S=GAMES[m].S;save();
+  $('mGuess').setAttribute('aria-pressed',m==='guess');$('mBand').setAttribute('aria-pressed',m==='band');
+  $('q').value='';chosen=null;hideSug();msg('');shelf();render();
+}
+$('mGuess').addEventListener('click',()=>setMode('guess'));
+$('mBand').addEventListener('click',()=>setMode('band'));
+
+// the shelf, as in the main game
+const INKS=[['#f3efe6','#1a1718'],['#b5121b','#fff'],['#ffd21f','#1a1718'],['#1c3f94','#fff'],['#3a3436','#fff'],['#d9d3c8','#b5121b'],['#e8641b','#1a1718'],['#14655f','#fff'],['#f3efe6','#1c3f94']];
+const FACES=['Anton,Impact,sans-serif','"New Rocker",serif','"Covered By Your Grace",cursive','"Sofia Sans Condensed",sans-serif;font-weight:900'];
+const count=new Map();LIB.forEach(o=>count.set(o.a,(count.get(o.a)||0)+1));
+const az=s=>norm(s).replace(/^the /,'');
+let bands=[];
+// Guess the band shows every band it could be, without song counts
+function shelf(){
+  bands=pool()===LIB?[...count.keys()]:ARTISTS.map(o=>o.a);bands.sort((x,y)=>az(x)<az(y)?-1:1);
+  $('shelfH').textContent=`${bands.length} bands on the shelf`;
+  $('tapes').innerHTML=bands.map(n=>{const h=[...n].reduce((s,x)=>(s*31+x.charCodeAt(0))>>>0,7),[bg,fg]=INKS[h%INKS.length],c=mode==='band'?0:count.get(n);
+    return `<button type="button" style="--c:${bg};--f:${fg}" aria-label="${esc(n)}${c?`, ${c} ${c===1?'song':'songs'}`:''}"><b style='font-family:${FACES[(h>>>5)%FACES.length]}'>${esc(n)}</b>${c?`<small>${c}</small>`:''}</button>`}).join('');
+  $('tapes').scrollLeft=0;
+}
+$('tapes').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||S.done)return;
+  const n=bands[[...$('tapes').children].indexOf(b)];
+  chosen=null;$('q').value=n;$('q').focus({preventScroll:true});if(mode==='band')hideSug();else suggest(n);
+  $('form').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
+
+let back=null;
+$('bHelp').addEventListener('click',()=>{back=document.activeElement;$('modal').hidden=false;$('mx').focus()});
+const shut=()=>{$('modal').hidden=true;if(back)back.focus()};
+$('mx').addEventListener('click',shut);
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')shut()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)shut()});
+
+setMode(mode);
+}
+</script>
+</body>
+</html>
